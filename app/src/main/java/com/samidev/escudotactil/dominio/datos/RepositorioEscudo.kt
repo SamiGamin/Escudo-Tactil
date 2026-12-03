@@ -4,11 +4,13 @@ import android.content.Context
 import androidx.core.content.edit
 import com.samidev.escudotactil.dominio.modelo.ConfiguracionEscudo
 import com.samidev.escudotactil.dominio.modelo.EsquinaCandado
+import com.samidev.escudotactil.dominio.modelo.LimiteVolumen
 import com.samidev.escudotactil.dominio.modelo.MetodoDesbloqueo
 import com.samidev.escudotactil.dominio.modelo.PerfilTemporizador
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import java.time.LocalDate
 
 class RepositorioEscudo(context: Context) {
 
@@ -19,6 +21,9 @@ class RepositorioEscudo(context: Context) {
 
     private val _configuracion = MutableStateFlow(cargarConfiguracion())
     val configuracion: StateFlow<ConfiguracionEscudo> = _configuracion.asStateFlow()
+
+    private val _minutosUsoHoy = MutableStateFlow(cargarMinutosHoy())
+    val minutosUsoHoy: StateFlow<Int> = _minutosUsoHoy.asStateFlow()
 
     private fun cargarConfiguracion(): ConfiguracionEscudo {
         val nombreMetodo = prefs.getString(CLAVE_METODO, MetodoDesbloqueo.MANTENER_CANDADO.name)
@@ -34,6 +39,9 @@ class RepositorioEscudo(context: Context) {
         val perfilTemporizador = runCatching { PerfilTemporizador.valueOf(nombreTemporizador.orEmpty()) }
             .getOrDefault(PerfilTemporizador.SIN_LIMITE)
 
+        val nombreLimite = prefs.getString(CLAVE_LIMITE_VOLUMEN, LimiteVolumen.SIN_LIMITE.name)
+        val limiteVolumen = runCatching { LimiteVolumen.valueOf(nombreLimite.orEmpty()) }
+            .getOrDefault(LimiteVolumen.SIN_LIMITE)
 
         return ConfiguracionEscudo(
             metodoDesbloqueo = metodo,
@@ -46,8 +54,43 @@ class RepositorioEscudo(context: Context) {
             vibrarAlDesbloquear = prefs.getBoolean(CLAVE_VIBRAR_DESBLOQUEO, true),
             perfilTemporizador = perfilTemporizador,
             atenuacionProgresiva = prefs.getBoolean(CLAVE_ATENUACION_PROGRESIVA, true),
-            pausarAudioAlTerminar = prefs.getBoolean(CLAVE_PAUSAR_AUDIO, true)
+            pausarAudioAlTerminar = prefs.getBoolean(CLAVE_PAUSAR_AUDIO, true),
+            modoSigiloso = prefs.getBoolean(CLAVE_MODO_SIGILOSO, false),
+            filtroCalma = prefs.getBoolean(CLAVE_FILTRO_CALMA, false),
+            bloquearOrientacionHorizontal = prefs.getBoolean(CLAVE_BLOQUEAR_ORIENTACION, false),
+            transicionSoloAudio = prefs.getBoolean(CLAVE_TRANSICION_SOLO_AUDIO, false),
+            desvanecerAudioAlTerminar = prefs.getBoolean(CLAVE_DESVANECER_AUDIO, true),
+            limiteVolumen = limiteVolumen
         )
+    }
+
+    private fun fechaActualIso(): String = LocalDate.now().toString()
+
+    private fun cargarMinutosHoy(): Int {
+        val fechaGuardada = prefs.getString(CLAVE_FECHA_USO, null)
+        if (fechaGuardada != fechaActualIso()) return 0
+        return prefs.getInt(CLAVE_SEGUNDOS_USO_HOY, 0) / 60
+    }
+
+    fun refrescarUsoDiario() {
+        _minutosUsoHoy.value = cargarMinutosHoy()
+    }
+
+    fun registrarSegundosUso(segundosNuevos: Int) {
+        if (segundosNuevos <= 0) return
+        val hoy = fechaActualIso()
+        val fechaGuardada = prefs.getString(CLAVE_FECHA_USO, null)
+        val acumuladoPrevio = if (fechaGuardada == hoy) {
+            prefs.getInt(CLAVE_SEGUNDOS_USO_HOY, 0)
+        } else {
+            0
+        }
+        val totalSegundos = acumuladoPrevio + segundosNuevos
+        prefs.edit {
+            putString(CLAVE_FECHA_USO, hoy)
+            putInt(CLAVE_SEGUNDOS_USO_HOY, totalSegundos)
+        }
+        _minutosUsoHoy.value = totalSegundos / 60
     }
 
     fun actualizarMetodoDesbloqueo(metodo: MetodoDesbloqueo) {
@@ -90,6 +133,7 @@ class RepositorioEscudo(context: Context) {
         prefs.edit { putBoolean(CLAVE_VIBRAR_DESBLOQUEO, activa) }
         _configuracion.value = _configuracion.value.copy(vibrarAlDesbloquear = activa)
     }
+
     fun actualizarTemporizador(perfil: PerfilTemporizador) {
         prefs.edit { putString(CLAVE_TEMPORIZADOR, perfil.name) }
         _configuracion.value = _configuracion.value.copy(perfilTemporizador = perfil)
@@ -105,6 +149,36 @@ class RepositorioEscudo(context: Context) {
         _configuracion.value = _configuracion.value.copy(pausarAudioAlTerminar = activo)
     }
 
+    fun actualizarModoSigiloso(activo: Boolean) {
+        prefs.edit { putBoolean(CLAVE_MODO_SIGILOSO, activo) }
+        _configuracion.value = _configuracion.value.copy(modoSigiloso = activo)
+    }
+
+    fun actualizarFiltroCalma(activo: Boolean) {
+        prefs.edit { putBoolean(CLAVE_FILTRO_CALMA, activo) }
+        _configuracion.value = _configuracion.value.copy(filtroCalma = activo)
+    }
+
+    fun actualizarBloquearOrientacion(activo: Boolean) {
+        prefs.edit { putBoolean(CLAVE_BLOQUEAR_ORIENTACION, activo) }
+        _configuracion.value = _configuracion.value.copy(bloquearOrientacionHorizontal = activo)
+    }
+
+    fun actualizarTransicionSoloAudio(activa: Boolean) {
+        prefs.edit { putBoolean(CLAVE_TRANSICION_SOLO_AUDIO, activa) }
+        _configuracion.value = _configuracion.value.copy(transicionSoloAudio = activa)
+    }
+
+    fun actualizarDesvanecerAudio(activo: Boolean) {
+        prefs.edit { putBoolean(CLAVE_DESVANECER_AUDIO, activo) }
+        _configuracion.value = _configuracion.value.copy(desvanecerAudioAlTerminar = activo)
+    }
+
+    fun actualizarLimiteVolumen(limite: LimiteVolumen) {
+        prefs.edit { putString(CLAVE_LIMITE_VOLUMEN, limite.name) }
+        _configuracion.value = _configuracion.value.copy(limiteVolumen = limite)
+    }
+
     companion object {
         private const val CLAVE_METODO = "metodo_desbloqueo"
         private const val CLAVE_SEGUNDOS = "segundos_desbloqueo"
@@ -117,5 +191,13 @@ class RepositorioEscudo(context: Context) {
         private const val CLAVE_TEMPORIZADOR = "perfil_temporizador"
         private const val CLAVE_ATENUACION_PROGRESIVA = "atenuacion_progresiva"
         private const val CLAVE_PAUSAR_AUDIO = "pausar_audio_al_terminar"
+        private const val CLAVE_MODO_SIGILOSO = "modo_sigiloso"
+        private const val CLAVE_FILTRO_CALMA = "filtro_calma"
+        private const val CLAVE_BLOQUEAR_ORIENTACION = "bloquear_orientacion_horizontal"
+        private const val CLAVE_TRANSICION_SOLO_AUDIO = "transicion_solo_audio"
+        private const val CLAVE_DESVANECER_AUDIO = "desvanecer_audio_al_terminar"
+        private const val CLAVE_LIMITE_VOLUMEN = "limite_volumen"
+        private const val CLAVE_FECHA_USO = "fecha_uso_diario"
+        private const val CLAVE_SEGUNDOS_USO_HOY = "segundos_uso_hoy"
     }
 }

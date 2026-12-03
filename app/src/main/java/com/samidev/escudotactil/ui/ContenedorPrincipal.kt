@@ -92,6 +92,12 @@ fun ContenedorPrincipal(viewModel: EscudoViewModel) {
                 alCambiarAtenuacion = viewModel::cambiarAtenuacionProgresiva,
                 alCambiarPausarAudio = viewModel::cambiarPausarAudio,
                 modifier = Modifier.padding(paddingInterno),
+                alCambiarModoSigiloso = viewModel::cambiarModoSigiloso,
+                alCambiarFiltroCalma = viewModel::cambiarFiltroCalma,
+                alCambiarBloquearOrientacion = viewModel::cambiarBloquearOrientacion,
+                alCambiarTransicionSoloAudio = viewModel::cambiarTransicionSoloAudio,
+                alCambiarDesvanecerAudio = viewModel::cambiarDesvanecerAudio,
+                alCambiarLimiteVolumen = viewModel::cambiarLimiteVolumen,
             )
         }
     }

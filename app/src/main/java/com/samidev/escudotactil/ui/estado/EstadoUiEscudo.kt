@@ -8,5 +8,6 @@ data class EstadoUiEscudo(
     val escudoActivo: Boolean = false,
     val configuracion: ConfiguracionEscudo = ConfiguracionEscudo(),
     val permisos: EstadoPermisos = EstadoPermisos(),
-    val temporizador: EstadoTemporizador = EstadoTemporizador()
+    val temporizador: EstadoTemporizador = EstadoTemporizador(),
+    val minutosUsoHoy: Int = 0
 )

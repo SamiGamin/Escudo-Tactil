@@ -4,6 +4,7 @@ import java.util.Locale
 
 data class EstadoTemporizador(
     val segundosRestantes: Int? = null,
+    val enFaseSoloAudio: Boolean = false,
     val finalizado: Boolean = false
 ) {
     fun textoFormateado(): String? {

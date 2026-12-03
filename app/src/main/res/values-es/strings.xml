@@ -99,4 +99,29 @@
     <string name="notif_texto_esquinas">Toca la esquina 1 y luego la opuesta (2) para desbloquear</string>
     <string name="notif_texto_finalizado">Reproducción pausada. Desbloquea normalmente para retomar el control.</string>
     <string name="overlay_tiempo_terminado">Tiempo terminado</string>
+
+    <!-- Modo Calma v1.4.0 -->
+    <string name="uso_diario_hoy">Uso hoy: %1$d min</string>
+    <string name="temp_fase_solo_audio">Fase solo audio · Pausa en %1$s</string>
+    <string name="notif_titulo_solo_audio_fase">Fase solo audio · %1$s</string>
+    <string name="notif_texto_solo_audio_fase">Pantalla oscurecida. El audio se desvanecerá y pausará al terminar.</string>
+
+    <string name="seccion_modo_calma">Modo Calma</string>
+    <string name="switch_sigiloso_titulo">Candado sigiloso</string>
+    <string name="switch_sigiloso_desc">Oculta toda reacción visual ante toques fuera de la esquina y usa tono gris neutro.</string>
+    <string name="switch_filtro_calma_titulo">Filtro Calma (cálido + brillo 30 %)</string>
+    <string name="switch_filtro_calma_desc">Suaviza colores saturados con un velo ámbar sutil y reduce el brillo máximo.</string>
+    <string name="switch_orientacion_titulo">Fijar orientación horizontal</string>
+    <string name="switch_orientacion_desc">Evita que al girar el teléfono el video salga de pantalla completa.</string>
+    <string name="switch_transicion_audio_titulo">Transición a solo audio (+3 min)</string>
+    <string name="switch_transicion_audio_desc">Al acabar el tiempo, apaga la imagen en negro OLED y deja el audio 3 min antes de pausar.</string>
+    <string name="switch_fade_audio_titulo">Desvanecer volumen al terminar</string>
+    <string name="switch_fade_audio_desc">Reduce el volumen suavemente en los últimos 30 s y lo restaura al desbloquear.</string>
+
+    <string name="volumen_tope_titulo">Tope máximo de volumen</string>
+    <string name="volumen_tope_desc">Limita el sonido mientras el escudo está activo y restaura tu nivel previo al salir.</string>
+    <string name="volumen_sin_limite">Sin límite</string>
+    <string name="volumen_40">40 %</string>
+    <string name="volumen_50">50 %</string>
+    <string name="volumen_60">60 %</string>
 </resources>

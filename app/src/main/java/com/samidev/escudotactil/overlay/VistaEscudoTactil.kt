@@ -40,54 +40,40 @@ class VistaEscudoTactil(
     private var animador: ValueAnimator? = null
     private var esperandoSegundaEsquina = false
 
+    private var opacidadAtenuacion = 0f
+    private var enFaseSoloAudio = false
+    private var tiempoFinalizado = false
+
     private val areaArco = RectF()
     private val areaCuerpoCandado = RectF()
     private val areaArcoCandado = RectF()
-    private var opacidadAtenuacion = 0f
-    private var tiempoFinalizado = false
 
-    private val pinturaAvisoFinal = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#B0BEC5")
-        textSize = 15f * densidad
-        textAlign = Paint.Align.CENTER
-    }
-
-    private val pinturaFondo = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#B30B0F17")
-        style = Paint.Style.FILL
-    }
-
-    private val pinturaFondoPasoCompletado = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#3300E5FF")
-        style = Paint.Style.FILL
-    }
-
+    private val pinturaFondo = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+    private val pinturaFondoPasoCompletado = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val pinturaBorde = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#4D00E5FF")
         style = Paint.Style.STROKE
         strokeWidth = 3f * densidad
     }
-
     private val pinturaProgreso = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#00E5FF")
         style = Paint.Style.STROKE
         strokeWidth = 4.5f * densidad
         strokeCap = Paint.Cap.ROUND
     }
-
     private val pinturaIcono = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.WHITE
         style = Paint.Style.STROKE
         strokeWidth = 2.5f * densidad
         strokeCap = Paint.Cap.ROUND
         strokeJoin = Paint.Join.ROUND
     }
-
     private val pinturaNumero = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.WHITE
         textSize = 16f * densidad
         textAlign = Paint.Align.CENTER
         isFakeBoldText = true
+    }
+    private val pinturaAvisoFinal = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.parseColor("#B0BEC5")
+        textSize = 15f * densidad
+        textAlign = Paint.Align.CENTER
     }
 
     private val ocultarIndicadorRunnable = Runnable {
@@ -105,10 +91,51 @@ class VistaEscudoTactil(
     private val duracionDesbloqueoMs: Long
         get() = configuracion.segundosDesbloqueo * 1000L
 
+    init {
+        aplicarPaleta(configuracion.modoSigiloso)
+    }
+
+    private fun aplicarPaleta(sigiloso: Boolean) {
+        if (sigiloso) {
+            pinturaFondo.color = Color.parseColor("#8012161E")
+            pinturaFondoPasoCompletado.color = Color.parseColor("#2694A3B8")
+            pinturaBorde.color = Color.parseColor("#4D94A3B8")
+            pinturaProgreso.color = Color.parseColor("#94A3B8")
+            pinturaIcono.color = Color.parseColor("#CBD5E1")
+            pinturaNumero.color = Color.parseColor("#CBD5E1")
+        } else {
+            pinturaFondo.color = Color.parseColor("#B30B0F17")
+            pinturaFondoPasoCompletado.color = Color.parseColor("#3300E5FF")
+            pinturaBorde.color = Color.parseColor("#4D00E5FF")
+            pinturaProgreso.color = Color.parseColor("#00E5FF")
+            pinturaIcono.color = Color.WHITE
+            pinturaNumero.color = Color.WHITE
+        }
+    }
+
     fun actualizarConfiguracion(nuevaConfiguracion: ConfiguracionEscudo) {
         configuracion = nuevaConfiguracion
+        aplicarPaleta(nuevaConfiguracion.modoSigiloso)
         cancelarDesbloqueo()
         cancelarSecuenciaEsquinas()
+        invalidate()
+    }
+
+    fun actualizarAtenuacion(
+        opacidad: Float,
+        soloAudioPorTemporizador: Boolean,
+        finalizado: Boolean
+    ) {
+        val nuevaOpacidad = opacidad.coerceIn(0f, 1f)
+        if (
+            nuevaOpacidad == opacidadAtenuacion &&
+            soloAudioPorTemporizador == enFaseSoloAudio &&
+            finalizado == tiempoFinalizado
+        ) return
+
+        opacidadAtenuacion = nuevaOpacidad
+        enFaseSoloAudio = soloAudioPorTemporizador
+        tiempoFinalizado = finalizado
         invalidate()
     }
 
@@ -117,7 +144,11 @@ class VistaEscudoTactil(
         if (event.pointerCount > 1) {
             cancelarDesbloqueo()
             cancelarSecuenciaEsquinas()
-            mostrarIndicadorTemporal()
+            if (!configuracion.modoSigiloso) {
+                mostrarIndicadorTemporal()
+            } else {
+                ocultarIndicadorInmediato()
+            }
             return true
         }
 
@@ -133,23 +164,26 @@ class VistaEscudoTactil(
 
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
-                mostrarIndicadorTemporal()
-                if (estaDentroDe(event.x, event.y, cx, cy)) {
+                val enEsquina = estaDentroDe(event.x, event.y, cx, cy)
+                if (enEsquina) {
+                    mostrarIndicadorTemporal()
                     iniciarDesbloqueo()
+                } else if (!configuracion.modoSigiloso) {
+                    mostrarIndicadorTemporal()
                 }
             }
 
             MotionEvent.ACTION_MOVE -> {
                 if (animador?.isRunning == true && !estaDentroDe(event.x, event.y, cx, cy)) {
                     cancelarDesbloqueo()
-                    programarOcultado()
+                    if (configuracion.modoSigiloso) ocultarIndicadorInmediato() else programarOcultado()
                 }
             }
 
             MotionEvent.ACTION_UP,
             MotionEvent.ACTION_CANCEL -> {
                 cancelarDesbloqueo()
-                programarOcultado()
+                if (configuracion.modoSigiloso) ocultarIndicadorInmediato() else programarOcultado()
             }
         }
     }
@@ -161,9 +195,10 @@ class VistaEscudoTactil(
         val (cx2, cy2) = coordenadasDe(configuracion.esquinaCandado.opuesta())
 
         if (!esperandoSegundaEsquina) {
-            mostrarIndicadorTemporal()
             if (estaDentroDe(event.x, event.y, cx1, cy1)) {
                 iniciarVentanaSegundaEsquina()
+            } else if (!configuracion.modoSigiloso) {
+                mostrarIndicadorTemporal()
             }
         } else {
             when {
@@ -178,7 +213,7 @@ class VistaEscudoTactil(
 
                 else -> {
                     cancelarSecuenciaEsquinas()
-                    mostrarIndicadorTemporal()
+                    if (configuracion.modoSigiloso) ocultarIndicadorInmediato() else mostrarIndicadorTemporal()
                 }
             }
         }
@@ -196,6 +231,14 @@ class VistaEscudoTactil(
     private fun cancelarSecuenciaEsquinas() {
         removeCallbacks(cancelarSecuenciaRunnable)
         esperandoSegundaEsquina = false
+    }
+
+    private fun ocultarIndicadorInmediato() {
+        removeCallbacks(ocultarIndicadorRunnable)
+        if (indicadorVisible) {
+            indicadorVisible = false
+            invalidate()
+        }
     }
 
     private fun coordenadasDe(esquina: EsquinaCandado): Pair<Float, Float> {
@@ -268,19 +311,29 @@ class VistaEscudoTactil(
 
     override fun onDraw(canvas: Canvas) {
         when {
-            configuracion.modoSoloAudio || tiempoFinalizado -> {
+            configuracion.modoSoloAudio || enFaseSoloAudio || tiempoFinalizado -> {
                 canvas.drawColor(Color.BLACK)
             }
-            opacidadAtenuacion > 0f -> {
-                val alfa = (opacidadAtenuacion * 255f).toInt().coerceIn(0, 255)
-                canvas.drawColor(Color.argb(alfa, 0, 0, 0))
+            else -> {
+                if (configuracion.filtroCalma) {
+                    canvas.drawColor(COLOR_FILTRO_CALMA)
+                }
+                if (opacidadAtenuacion > 0f) {
+                    val alfa = (opacidadAtenuacion * 255f).toInt().coerceIn(0, 255)
+                    canvas.drawColor(Color.argb(alfa, 0, 0, 0))
+                }
             }
         }
 
         if (!indicadorVisible) return
 
         if (tiempoFinalizado) {
-            canvas.drawText(context.getString(R.string.overlay_tiempo_terminado), width / 2f, height / 2f, pinturaAvisoFinal)
+            canvas.drawText(
+                context.getString(R.string.overlay_tiempo_terminado),
+                width / 2f,
+                height / 2f,
+                pinturaAvisoFinal
+            )
         }
 
         val (cx1, cy1) = coordenadasDe(configuracion.esquinaCandado)
@@ -298,7 +351,6 @@ class VistaEscudoTactil(
             }
 
             MetodoDesbloqueo.DOS_ESQUINAS -> {
-                // Esquina 1
                 canvas.drawCircle(
                     cx1,
                     cy1,
@@ -313,7 +365,6 @@ class VistaEscudoTactil(
                 )
                 dibujarNumeroCentrado(canvas, "1", cx1, cy1)
 
-                // Esquina 2 (aparece al tocar la esquina 1)
                 if (esperandoSegundaEsquina) {
                     val (cx2, cy2) = coordenadasDe(configuracion.esquinaCandado.opuesta())
                     canvas.drawCircle(cx2, cy2, radioBoton, pinturaFondo)
@@ -356,11 +407,9 @@ class VistaEscudoTactil(
         removeCallbacks(cancelarSecuenciaRunnable)
         animador?.cancel()
     }
-    fun actualizarAtenuacion(opacidad: Float, finalizado: Boolean) {
-        val nuevaOpacidad = opacidad.coerceIn(0f, 1f)
-        if (nuevaOpacidad == opacidadAtenuacion && finalizado == tiempoFinalizado) return
-        opacidadAtenuacion = nuevaOpacidad
-        tiempoFinalizado = finalizado
-        invalidate()
+
+    companion object {
+        // Velo ámbar cálido sutil (~14 % opacidad) para reducir contraste y luz azul
+        private val COLOR_FILTRO_CALMA = Color.parseColor("#24E6A23C")
     }
 }

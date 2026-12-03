@@ -15,6 +15,7 @@ import com.samidev.escudotactil.dominio.datos.RepositorioEscudo
 
 import com.samidev.escudotactil.dominio.modelo.EsquinaCandado
 import com.samidev.escudotactil.dominio.modelo.EstadoPermisos
+import com.samidev.escudotactil.dominio.modelo.LimiteVolumen
 import com.samidev.escudotactil.dominio.modelo.MetodoDesbloqueo
 import com.samidev.escudotactil.dominio.modelo.PerfilTemporizador
 import com.samidev.escudotactil.servicio.ServicioAccesibilidadEscudo
@@ -32,7 +33,7 @@ class EscudoViewModel(
 
     private val _permisos = MutableStateFlow(EstadoPermisos())
 
-    val estadoUi: StateFlow<EstadoUiEscudo> = combine(
+    private val estadoBase = combine(
         ServicioBloqueoTactil.estaActivo,
         repositorio.configuracion,
         _permisos,
@@ -47,6 +48,13 @@ class EscudoViewModel(
             ),
             temporizador = temporizador
         )
+    }
+
+    val estadoUi: StateFlow<EstadoUiEscudo> = combine(
+        estadoBase,
+        repositorio.minutosUsoHoy
+    ) { base, minutosHoy ->
+        base.copy(minutosUsoHoy = minutosHoy)
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
@@ -108,6 +116,14 @@ class EscudoViewModel(
     fun cambiarTemporizador(perfil: PerfilTemporizador) = repositorio.actualizarTemporizador(perfil)
     fun cambiarAtenuacionProgresiva(activa: Boolean) = repositorio.actualizarAtenuacionProgresiva(activa)
     fun cambiarPausarAudio(activo: Boolean) = repositorio.actualizarPausarAudio(activo)
+    fun cambiarModoSigiloso(activo: Boolean) = repositorio.actualizarModoSigiloso(activo)
+    fun cambiarFiltroCalma(activo: Boolean) = repositorio.actualizarFiltroCalma(activo)
+    fun cambiarBloquearOrientacion(activo: Boolean) = repositorio.actualizarBloquearOrientacion(activo)
+    fun cambiarTransicionSoloAudio(activa: Boolean) = repositorio.actualizarTransicionSoloAudio(activa)
+    fun cambiarDesvanecerAudio(activo: Boolean) = repositorio.actualizarDesvanecerAudio(activo)
+    fun cambiarLimiteVolumen(limite: LimiteVolumen) = repositorio.actualizarLimiteVolumen(limite)
+
+
 
     companion object {
         fun crearFactory(repositorio: RepositorioEscudo): ViewModelProvider.Factory {

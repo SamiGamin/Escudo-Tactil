@@ -99,4 +99,29 @@
     <string name="notif_texto_esquinas">Tap corner 1 then the opposite corner (2) to unlock</string>
     <string name="notif_texto_finalizado">Playback paused. Unlock normally to regain control.</string>
     <string name="overlay_tiempo_terminado">Time\'s up</string>
+
+    <!-- Calm Mode v1.4.0 -->
+    <string name="uso_diario_hoy">Today: %1$d min</string>
+    <string name="temp_fase_solo_audio">Audio-only phase · Pausing in %1$s</string>
+    <string name="notif_titulo_solo_audio_fase">Audio-only phase · %1$s</string>
+    <string name="notif_texto_solo_audio_fase">Screen darkened. Audio will fade out and pause when finished.</string>
+
+    <string name="seccion_modo_calma">Calm Mode</string>
+    <string name="switch_sigiloso_titulo">Stealth lock</string>
+    <string name="switch_sigiloso_desc">Ignores random taps with zero visual feedback and uses a muted gray lock.</string>
+    <string name="switch_filtro_calma_titulo">Calm Filter (warm + 30% brightness)</string>
+    <string name="switch_filtro_calma_desc">Softens saturated colors with a subtle warm veil and caps screen brightness.</string>
+    <string name="switch_orientacion_titulo">Lock landscape orientation</string>
+    <string name="switch_orientacion_desc">Prevents rotating the phone from exiting full-screen video.</string>
+    <string name="switch_transicion_audio_titulo">Video to audio-only (+3 min)</string>
+    <string name="switch_transicion_audio_desc">Blacks out the screen at 00:00 and keeps audio playing for 3 min before pausing.</string>
+    <string name="switch_fade_audio_titulo">Fade out volume at the end</string>
+    <string name="switch_fade_audio_desc">Gradually lowers volume during the final 30 s and restores it on unlock.</string>
+
+    <string name="volumen_tope_titulo">Safe volume cap</string>
+    <string name="volumen_tope_desc">Caps media volume while locked and restores your original level on unlock.</string>
+    <string name="volumen_sin_limite">No limit</string>
+    <string name="volumen_40">40%</string>
+    <string name="volumen_50">50%</string>
+    <string name="volumen_60">60%</string>
 </resources>

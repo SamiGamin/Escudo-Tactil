@@ -35,6 +35,15 @@ enum class PerfilTemporizador(
     TREINTA_MIN(30, R.string.temp_30_min)
 }
 
+enum class LimiteVolumen(
+    val porcentajeMaximo: Int,
+    @StringRes val etiquetaRes: Int
+) {
+    SIN_LIMITE(0, R.string.volumen_sin_limite),
+    CUARENTA(40, R.string.volumen_40),
+    CINCUENTA(50, R.string.volumen_50),
+    SESENTA(60, R.string.volumen_60)
+}
 data class ConfiguracionEscudo(
     val metodoDesbloqueo: MetodoDesbloqueo = MetodoDesbloqueo.MANTENER_CANDADO,
     val segundosDesbloqueo: Int = 3,
@@ -47,4 +56,10 @@ data class ConfiguracionEscudo(
     val perfilTemporizador: PerfilTemporizador = PerfilTemporizador.SIN_LIMITE,
     val atenuacionProgresiva: Boolean = true,
     val pausarAudioAlTerminar: Boolean = true,
+    val modoSigiloso: Boolean = false,
+    val filtroCalma: Boolean = false,
+    val bloquearOrientacionHorizontal: Boolean = false,
+    val transicionSoloAudio: Boolean = false,
+    val desvanecerAudioAlTerminar: Boolean = true,
+    val limiteVolumen: LimiteVolumen = LimiteVolumen.SIN_LIMITE
 )

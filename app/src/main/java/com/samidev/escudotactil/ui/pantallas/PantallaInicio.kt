@@ -72,6 +72,11 @@ fun PantallaInicio(
             style = MaterialTheme.typography.headlineMedium,
             color = MaterialTheme.colorScheme.primary
         )
+        Text(
+            text = stringResource(R.string.uso_diario_hoy, estado.minutosUsoHoy),
+            style = MaterialTheme.typography.bodySmall,
+            color = TextoSecundario
+        )
 
         TarjetaEstadoEscudo(
             activo = estado.escudoActivo,
@@ -194,5 +199,18 @@ fun PantallaInicio(
             style = MaterialTheme.typography.bodySmall,
             color = TextoSecundario
         )
+        val textoRestante = estado.temporizador.textoFormateado()
+        if (estado.escudoActivo && textoRestante != null) {
+            val etiquetaTemporizador = when {
+                estado.temporizador.finalizado -> stringResource(R.string.temp_finalizado)
+                estado.temporizador.enFaseSoloAudio -> stringResource(R.string.temp_fase_solo_audio, textoRestante)
+                else -> stringResource(R.string.temp_restante, textoRestante)
+            }
+            Text(
+                text = etiquetaTemporizador,
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary
+            )
+        }
     }
 }

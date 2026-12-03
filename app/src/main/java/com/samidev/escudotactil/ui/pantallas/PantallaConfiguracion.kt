@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import com.samidev.escudotactil.R
 import com.samidev.escudotactil.dominio.modelo.ConfiguracionEscudo
 import com.samidev.escudotactil.dominio.modelo.EsquinaCandado
+import com.samidev.escudotactil.dominio.modelo.LimiteVolumen
 import com.samidev.escudotactil.dominio.modelo.MetodoDesbloqueo
 import com.samidev.escudotactil.ui.theme.CianNeon
 import com.samidev.escudotactil.ui.theme.SuperficieTarjeta
@@ -47,6 +48,12 @@ fun PantallaConfiguracion(
     alCambiarVibracion: (Boolean) -> Unit,
     alCambiarAtenuacion: (Boolean) -> Unit,
     alCambiarPausarAudio: (Boolean) -> Unit,
+    alCambiarModoSigiloso: (Boolean) -> Unit,
+    alCambiarFiltroCalma: (Boolean) -> Unit,
+    alCambiarBloquearOrientacion: (Boolean) -> Unit,
+    alCambiarTransicionSoloAudio: (Boolean) -> Unit,
+    alCambiarDesvanecerAudio: (Boolean) -> Unit,
+    alCambiarLimiteVolumen: (LimiteVolumen) -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -219,6 +226,89 @@ fun PantallaConfiguracion(
         )
 
         Spacer(Modifier.height(12.dp))
+        Text(
+            text = stringResource(R.string.seccion_modo_calma),
+            style = MaterialTheme.typography.titleMedium,
+            color = CianNeon,
+            modifier = Modifier.padding(top = 6.dp)
+        )
+
+        TarjetaSwitch(
+            titulo = stringResource(R.string.switch_sigiloso_titulo),
+            descripcion = stringResource(R.string.switch_sigiloso_desc),
+            activado = configuracion.modoSigiloso,
+            habilitado = true,
+            alCambiar = alCambiarModoSigiloso
+        )
+
+        TarjetaSwitch(
+            titulo = stringResource(R.string.switch_filtro_calma_titulo),
+            descripcion = stringResource(R.string.switch_filtro_calma_desc),
+            activado = configuracion.filtroCalma,
+            habilitado = true,
+            alCambiar = alCambiarFiltroCalma
+        )
+
+        TarjetaSwitch(
+            titulo = stringResource(R.string.switch_orientacion_titulo),
+            descripcion = stringResource(R.string.switch_orientacion_desc),
+            activado = configuracion.bloquearOrientacionHorizontal,
+            habilitado = true,
+            alCambiar = alCambiarBloquearOrientacion
+        )
+
+        TarjetaSwitch(
+            titulo = stringResource(R.string.switch_transicion_audio_titulo),
+            descripcion = stringResource(R.string.switch_transicion_audio_desc),
+            activado = configuracion.transicionSoloAudio,
+            habilitado = true,
+            alCambiar = alCambiarTransicionSoloAudio
+        )
+
+        TarjetaSwitch(
+            titulo = stringResource(R.string.switch_fade_audio_titulo),
+            descripcion = stringResource(R.string.switch_fade_audio_desc),
+            activado = configuracion.desvanecerAudioAlTerminar,
+            habilitado = true,
+            alCambiar = alCambiarDesvanecerAudio
+        )
+
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(containerColor = SuperficieTarjeta)
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.volumen_tope_titulo),
+                    style = MaterialTheme.typography.titleSmall
+                )
+                Text(
+                    text = stringResource(R.string.volumen_tope_desc),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = TextoSecundario
+                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    LimiteVolumen.entries.forEach { limite ->
+                        FilterChip(
+                            selected = configuracion.limiteVolumen == limite,
+                            onClick = { alCambiarLimiteVolumen(limite) },
+                            label = { Text(text = stringResource(limite.etiquetaRes)) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = CianNeon.copy(alpha = 0.20f),
+                                selectedLabelColor = CianNeon
+                            )
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 

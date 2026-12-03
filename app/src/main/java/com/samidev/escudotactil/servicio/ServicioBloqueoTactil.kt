@@ -6,6 +6,7 @@ import android.app.NotificationManager
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ActivityInfo
 import android.content.pm.ServiceInfo
 import android.graphics.PixelFormat
 import android.os.Build
@@ -52,7 +53,11 @@ class ServicioBloqueoTactil : Service() {
     private var vistaEscudo: VistaEscudoTactil? = null
     private var parametrosVentana: WindowManager.LayoutParams? = null
     private var perfilTemporizadorActivo: PerfilTemporizador? = null
+    private var transicionSoloAudioActiva: Boolean? = null
+
+    private var enFaseSoloAudio = false
     private var tiempoFinalizado = false
+    private var inicioSesionMs = 0L
 
     private val repositorio
         get() = (application as AplicacionEscudo).repositorioEscudo
@@ -71,8 +76,13 @@ class ServicioBloqueoTactil : Service() {
         }
 
         val configActual = repositorio.configuracion.value
+        if (inicioSesionMs == 0L) {
+            inicioSesionMs = SystemClock.elapsedRealtime()
+        }
+        enFaseSoloAudio = false
         tiempoFinalizado = false
 
+        controladorAudio.aplicarTopeVolumen(configActual.limiteVolumen.porcentajeMaximo)
         iniciarEnPrimerPlano(configActual)
         mostrarEscudo(configActual)
         configurarTemporizador(configActual)
@@ -110,20 +120,22 @@ class ServicioBloqueoTactil : Service() {
         config: ConfiguracionEscudo,
         temporizador: EstadoTemporizador
     ): Notification {
+        val textoTiempo = temporizador.textoFormateado()
         val titulo = when {
             temporizador.finalizado -> getString(R.string.notif_titulo_finalizado)
-            temporizador.textoFormateado() != null -> getString(R.string.notif_titulo_temporizador)
+            temporizador.enFaseSoloAudio && textoTiempo != null ->
+                getString(R.string.notif_titulo_solo_audio_fase, textoTiempo)
+            textoTiempo != null -> getString(R.string.notif_titulo_temporizador, textoTiempo)
             config.modoSoloAudio -> getString(R.string.notif_titulo_solo_audio)
             else -> getString(R.string.notif_titulo_activo)
         }
 
         val texto = when {
-            temporizador.finalizado ->
-                getString(R.string.notif_texto_finalizado)
+            temporizador.finalizado -> getString(R.string.notif_texto_finalizado)
+            temporizador.enFaseSoloAudio -> getString(R.string.notif_texto_solo_audio_fase)
             config.metodoDesbloqueo == MetodoDesbloqueo.MANTENER_CANDADO ->
-                getString(R.string.notif_texto_candado)
-            else ->
-                getString(R.string.notif_texto_esquinas)
+                getString(R.string.notif_texto_candado, config.segundosDesbloqueo)
+            else -> getString(R.string.notif_texto_esquinas)
         }
 
         return NotificationCompat.Builder(this, ID_CANAL)
@@ -147,7 +159,8 @@ class ServicioBloqueoTactil : Service() {
         ).apply {
             layoutInDisplayCutoutMode =
                 WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
-            screenBrightness = calcularBrillo(config.modoSoloAudio, finalizado = false)
+            screenBrightness = calcularBrillo(config, soloAudioFase = false, finalizado = false)
+            screenOrientation = calcularOrientacion(config.bloquearOrientacionHorizontal)
         }
 
         val vista = VistaEscudoTactil(
@@ -162,54 +175,122 @@ class ServicioBloqueoTactil : Service() {
     }
 
     private fun configurarTemporizador(config: ConfiguracionEscudo) {
-        if (perfilTemporizadorActivo == config.perfilTemporizador && trabajoTemporizador?.isActive == true) {
+        if (
+            perfilTemporizadorActivo == config.perfilTemporizador &&
+            transicionSoloAudioActiva == config.transicionSoloAudio &&
+            trabajoTemporizador?.isActive == true
+        ) {
             return
         }
 
         trabajoTemporizador?.cancel()
         trabajoTemporizador = null
+        controladorAudio.reiniciarFade()
+
         perfilTemporizadorActivo = config.perfilTemporizador
+        transicionSoloAudioActiva = config.transicionSoloAudio
+        enFaseSoloAudio = false
         tiempoFinalizado = false
 
         val minutos = config.perfilTemporizador.minutos
         if (minutos <= 0) {
             _estadoTemporizador.value = EstadoTemporizador()
-            vistaEscudo?.actualizarAtenuacion(0f, finalizado = false)
+            vistaEscudo?.actualizarAtenuacion(0f, soloAudioPorTemporizador = false, finalizado = false)
             actualizarParametrosVentana(config)
             actualizarNotificacion(config)
             return
         }
 
-        val duracionTotalMs = minutos * 60_000L
-        val instanteFinMs = SystemClock.elapsedRealtime() + duracionTotalMs
+        val duracionFaseVideoMs = minutos * 60_000L
+        val finFaseVideoMs = SystemClock.elapsedRealtime() + duracionFaseVideoMs
+        val tieneFaseSoloAudio = config.transicionSoloAudio
+        val finTotalMs = if (tieneFaseSoloAudio) {
+            finFaseVideoMs + DURACION_FASE_SOLO_AUDIO_MS
+        } else {
+            finFaseVideoMs
+        }
+
         var ultimoSegundoReportado = -1
+        var ultimaFaseReportada = false
 
         trabajoTemporizador = alcanceServicio.launch {
             while (isActive) {
-                val restanteMs = (instanteFinMs - SystemClock.elapsedRealtime()).coerceAtLeast(0L)
-                val segundos = ((restanteMs + 999L) / 1000L).toInt()
+                val ahoraMs = SystemClock.elapsedRealtime()
                 val configActual = repositorio.configuracion.value
 
-                if (segundos != ultimoSegundoReportado) {
-                    ultimoSegundoReportado = segundos
-                    _estadoTemporizador.value = EstadoTemporizador(
-                        segundosRestantes = segundos,
+                if (!tieneFaseSoloAudio || ahoraMs < finFaseVideoMs) {
+                    // Fase 1: Video activo
+                    val restanteVideoMs = (finFaseVideoMs - ahoraMs).coerceAtLeast(0L)
+                    val segundos = ((restanteVideoMs + 999L) / 1000L).toInt()
+
+                    if (segundos != ultimoSegundoReportado || ultimaFaseReportada) {
+                        ultimoSegundoReportado = segundos
+                        ultimaFaseReportada = false
+                        _estadoTemporizador.value = EstadoTemporizador(
+                            segundosRestantes = segundos,
+                            enFaseSoloAudio = false,
+                            finalizado = false
+                        )
+                        actualizarNotificacion(configActual)
+                    }
+
+                    val progresoFinal = if (restanteVideoMs <= DURACION_ATENUACION_MS) {
+                        1f - (restanteVideoMs.toFloat() / DURACION_ATENUACION_MS.toFloat())
+                    } else {
+                        0f
+                    }
+
+                    val opacidad = if (configActual.atenuacionProgresiva) progresoFinal else 0f
+                    vistaEscudo?.actualizarAtenuacion(
+                        opacidad = opacidad,
+                        soloAudioPorTemporizador = false,
                         finalizado = false
                     )
-                    actualizarNotificacion(configActual)
-                }
 
-                // Atenuación progresiva durante los últimos 30 segundos
-                val opacidad = if (configActual.atenuacionProgresiva && restanteMs <= DURACION_ATENUACION_MS) {
-                    1f - (restanteMs.toFloat() / DURACION_ATENUACION_MS.toFloat())
+                    // Si no hay fase solo audio, el fade-out ocurre en los últimos 30 s de la Fase 1
+                    if (!tieneFaseSoloAudio && configActual.desvanecerAudioAlTerminar && progresoFinal > 0f) {
+                        controladorAudio.aplicarDesvanecimiento(progresoFinal)
+                    }
+
+                    if (!tieneFaseSoloAudio && restanteVideoMs <= 0L) {
+                        alFinalizarTemporizador(configActual)
+                        break
+                    }
                 } else {
-                    0f
-                }
-                vistaEscudo?.actualizarAtenuacion(opacidad, finalizado = false)
+                    // Fase 2: Solo audio (pantalla OLED negra, audio activo 3 min antes de pausar)
+                    if (!enFaseSoloAudio) {
+                        enFaseSoloAudio = true
+                        vistaEscudo?.actualizarAtenuacion(
+                            opacidad = 1f,
+                            soloAudioPorTemporizador = true,
+                            finalizado = false
+                        )
+                        actualizarParametrosVentana(configActual)
+                    }
 
-                if (restanteMs <= 0L) {
-                    alFinalizarTemporizador(configActual)
-                    break
+                    val restanteAudioMs = (finTotalMs - ahoraMs).coerceAtLeast(0L)
+                    val segundos = ((restanteAudioMs + 999L) / 1000L).toInt()
+
+                    if (segundos != ultimoSegundoReportado || !ultimaFaseReportada) {
+                        ultimoSegundoReportado = segundos
+                        ultimaFaseReportada = true
+                        _estadoTemporizador.value = EstadoTemporizador(
+                            segundosRestantes = segundos,
+                            enFaseSoloAudio = true,
+                            finalizado = false
+                        )
+                        actualizarNotificacion(configActual)
+                    }
+
+                    if (configActual.desvanecerAudioAlTerminar && restanteAudioMs <= DURACION_ATENUACION_MS) {
+                        val progresoFade = 1f - (restanteAudioMs.toFloat() / DURACION_ATENUACION_MS.toFloat())
+                        controladorAudio.aplicarDesvanecimiento(progresoFade)
+                    }
+
+                    if (restanteAudioMs <= 0L) {
+                        alFinalizarTemporizador(configActual)
+                        break
+                    }
                 }
 
                 delay(INTERVALO_ACTUALIZACION_MS.milliseconds)
@@ -218,13 +299,19 @@ class ServicioBloqueoTactil : Service() {
     }
 
     private fun alFinalizarTemporizador(config: ConfiguracionEscudo) {
+        enFaseSoloAudio = false
         tiempoFinalizado = true
         _estadoTemporizador.value = EstadoTemporizador(
             segundosRestantes = 0,
+            enFaseSoloAudio = false,
             finalizado = true
         )
 
-        vistaEscudo?.actualizarAtenuacion(1f, finalizado = true)
+        vistaEscudo?.actualizarAtenuacion(
+            opacidad = 1f,
+            soloAudioPorTemporizador = false,
+            finalizado = true
+        )
         actualizarParametrosVentana(config)
 
         if (config.pausarAudioAlTerminar) {
@@ -246,8 +333,12 @@ class ServicioBloqueoTactil : Service() {
 
     private fun aplicarNuevaConfiguracion(config: ConfiguracionEscudo) {
         vistaEscudo?.actualizarConfiguracion(config)
+        controladorAudio.aplicarTopeVolumen(config.limiteVolumen.porcentajeMaximo)
 
-        if (perfilTemporizadorActivo != config.perfilTemporizador) {
+        if (
+            perfilTemporizadorActivo != config.perfilTemporizador ||
+            transicionSoloAudioActiva != config.transicionSoloAudio
+        ) {
             configurarTemporizador(config)
         }
 
@@ -260,11 +351,17 @@ class ServicioBloqueoTactil : Service() {
         val params = parametrosVentana ?: return
 
         val nuevasBanderas = calcularBanderas(config.mantenerPantallaEncendida, tiempoFinalizado)
-        val nuevoBrillo = calcularBrillo(config.modoSoloAudio, tiempoFinalizado)
+        val nuevoBrillo = calcularBrillo(config, enFaseSoloAudio, tiempoFinalizado)
+        val nuevaOrientacion = calcularOrientacion(config.bloquearOrientacionHorizontal)
 
-        if (params.flags != nuevasBanderas || params.screenBrightness != nuevoBrillo) {
+        if (
+            params.flags != nuevasBanderas ||
+            params.screenBrightness != nuevoBrillo ||
+            params.screenOrientation != nuevaOrientacion
+        ) {
             params.flags = nuevasBanderas
             params.screenBrightness = nuevoBrillo
+            params.screenOrientation = nuevaOrientacion
             runCatching { gestorVentanas.updateViewLayout(vista, params) }
         }
     }
@@ -281,7 +378,6 @@ class ServicioBloqueoTactil : Service() {
                 WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
 
-        // Al terminar el tiempo, se retira FLAG_KEEP_SCREEN_ON para que la pantalla pueda suspenderse
         return if (mantenerPantallaEncendida && !finalizado) {
             base or WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
         } else {
@@ -289,15 +385,33 @@ class ServicioBloqueoTactil : Service() {
         }
     }
 
-    private fun calcularBrillo(modoSoloAudio: Boolean, finalizado: Boolean): Float {
-        return if (modoSoloAudio || finalizado) {
-            0.01f
+    private fun calcularBrillo(
+        config: ConfiguracionEscudo,
+        soloAudioFase: Boolean,
+        finalizado: Boolean
+    ): Float {
+        return when {
+            config.modoSoloAudio || soloAudioFase || finalizado -> 0.01f
+            config.filtroCalma -> BRILLO_FILTRO_CALMA
+            else -> WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+        }
+    }
+
+    private fun calcularOrientacion(bloquearHorizontal: Boolean): Int {
+        return if (bloquearHorizontal) {
+            ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
         } else {
-            WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+            ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
         }
     }
 
     override fun onDestroy() {
+        if (inicioSesionMs > 0L) {
+            val segundosTranscurridos = ((SystemClock.elapsedRealtime() - inicioSesionMs) / 1000L).toInt()
+            repositorio.registrarSegundosUso(segundosTranscurridos)
+            inicioSesionMs = 0L
+        }
+
         trabajoTemporizador?.cancel()
         controladorAudio.liberar()
         alcanceServicio.cancel()
@@ -308,6 +422,8 @@ class ServicioBloqueoTactil : Service() {
         vistaEscudo = null
         parametrosVentana = null
         perfilTemporizadorActivo = null
+        transicionSoloAudioActiva = null
+        enFaseSoloAudio = false
         tiempoFinalizado = false
 
         _estadoTemporizador.value = EstadoTemporizador()
@@ -322,7 +438,9 @@ class ServicioBloqueoTactil : Service() {
         private const val ID_CANAL = "canal_escudo_tactil"
         private const val ID_NOTIFICACION = 1001
         private const val DURACION_ATENUACION_MS = 30_000L
+        private const val DURACION_FASE_SOLO_AUDIO_MS = 3 * 60_000L
         private const val INTERVALO_ACTUALIZACION_MS = 200L
+        private const val BRILLO_FILTRO_CALMA = 0.30f
 
         private val _estaActivo = MutableStateFlow(false)
         val estaActivo: StateFlow<Boolean> = _estaActivo.asStateFlow()
