@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name">Escudo Tactil</string>
+    <string name="descripcion_accesibilidad_escudo">Permite bloquear los botones físicos de volumen y desbloquear manteniendo Vol+ y Vol- mientras el escudo está activo. No lee el contenido de tu pantalla.</string>
 </resources>

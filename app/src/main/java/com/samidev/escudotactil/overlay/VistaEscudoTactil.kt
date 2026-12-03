@@ -14,8 +14,8 @@ import android.view.View
 import android.view.animation.LinearInterpolator
 import com.samidev.escudotactil.dominio.modelo.ConfiguracionEscudo
 import com.samidev.escudotactil.dominio.modelo.EsquinaCandado
+import com.samidev.escudotactil.dominio.modelo.MetodoDesbloqueo
 import kotlin.math.hypot
-import androidx.core.graphics.toColorInt
 
 @SuppressLint("ViewConstructor")
 class VistaEscudoTactil(
@@ -27,6 +27,8 @@ class VistaEscudoTactil(
     private var configuracion: ConfiguracionEscudo = configuracionInicial
 
     private val tiempoOcultarIndicadorMs = 2500L
+    private val ventanaSegundaEsquinaMs = 2000L
+
     private val densidad = resources.displayMetrics.density
     private val radioBoton = 30f * densidad
     private val margenEsquina = 56f * densidad
@@ -35,25 +37,30 @@ class VistaEscudoTactil(
     private var progreso = 0f
     private var animacionCancelada = false
     private var animador: ValueAnimator? = null
-
+    private var esperandoSegundaEsquina = false
 
     private val areaArco = RectF()
     private val areaCuerpoCandado = RectF()
     private val areaArcoCandado = RectF()
 
     private val pinturaFondo = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = "#B30B0F17".toColorInt()
+        color = Color.parseColor("#B30B0F17")
+        style = Paint.Style.FILL
+    }
+
+    private val pinturaFondoPasoCompletado = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.parseColor("#3300E5FF")
         style = Paint.Style.FILL
     }
 
     private val pinturaBorde = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = "#4D00E5FF".toColorInt()
+        color = Color.parseColor("#4D00E5FF")
         style = Paint.Style.STROKE
         strokeWidth = 3f * densidad
     }
 
     private val pinturaProgreso = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = "#00E5FF".toColorInt()
+        color = Color.parseColor("#00E5FF")
         style = Paint.Style.STROKE
         strokeWidth = 4.5f * densidad
         strokeCap = Paint.Cap.ROUND
@@ -67,57 +74,64 @@ class VistaEscudoTactil(
         strokeJoin = Paint.Join.ROUND
     }
 
+    private val pinturaNumero = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.WHITE
+        textSize = 16f * densidad
+        textAlign = Paint.Align.CENTER
+        isFakeBoldText = true
+    }
+
     private val ocultarIndicadorRunnable = Runnable {
         indicadorVisible = false
+        esperandoSegundaEsquina = false
         invalidate()
+    }
+
+    private val cancelarSecuenciaRunnable = Runnable {
+        esperandoSegundaEsquina = false
+        invalidate()
+        programarOcultado()
     }
 
     private val duracionDesbloqueoMs: Long
         get() = configuracion.segundosDesbloqueo * 1000L
 
-    // Se recalculan con el ancho/alto actual para soportar rotación vertical/horizontal
-    private val centroX: Float
-        get() = when (configuracion.esquinaCandado) {
-            EsquinaCandado.SUPERIOR_DERECHA,
-            EsquinaCandado.INFERIOR_DERECHA -> width - margenEsquina
-            EsquinaCandado.SUPERIOR_IZQUIERDA,
-            EsquinaCandado.INFERIOR_IZQUIERDA -> margenEsquina
-        }
-
-    private val centroY: Float
-        get() = when (configuracion.esquinaCandado) {
-            EsquinaCandado.SUPERIOR_DERECHA,
-            EsquinaCandado.SUPERIOR_IZQUIERDA -> margenEsquina
-            EsquinaCandado.INFERIOR_DERECHA,
-            EsquinaCandado.INFERIOR_IZQUIERDA -> height - margenEsquina
-        }
-
     fun actualizarConfiguracion(nuevaConfiguracion: ConfiguracionEscudo) {
         configuracion = nuevaConfiguracion
         cancelarDesbloqueo()
+        cancelarSecuenciaEsquinas()
         invalidate()
     }
 
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(event: MotionEvent): Boolean {
-        // Si hay más de un dedo en pantalla, bloquea el gesto y reinicia el progreso
         if (event.pointerCount > 1) {
             cancelarDesbloqueo()
+            cancelarSecuenciaEsquinas()
             mostrarIndicadorTemporal()
             return true
         }
 
+        when (configuracion.metodoDesbloqueo) {
+            MetodoDesbloqueo.MANTENER_CANDADO -> manejarModoMantener(event)
+            MetodoDesbloqueo.DOS_ESQUINAS -> manejarModoDosEsquinas(event)
+        }
+        return true
+    }
+
+    private fun manejarModoMantener(event: MotionEvent) {
+        val (cx, cy) = coordenadasDe(configuracion.esquinaCandado)
+
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 mostrarIndicadorTemporal()
-                if (estaDentroDelBoton(event.x, event.y)) {
+                if (estaDentroDe(event.x, event.y, cx, cy)) {
                     iniciarDesbloqueo()
                 }
             }
 
             MotionEvent.ACTION_MOVE -> {
-                // Si arrastra el dedo fuera del candado, se cancela
-                if (animador?.isRunning == true && !estaDentroDelBoton(event.x, event.y)) {
+                if (animador?.isRunning == true && !estaDentroDe(event.x, event.y, cx, cy)) {
                     cancelarDesbloqueo()
                     programarOcultado()
                 }
@@ -129,13 +143,70 @@ class VistaEscudoTactil(
                 programarOcultado()
             }
         }
-
-        // Siempre true: consume el evento para que nada llegue a la app de abajo
-        return true
     }
 
-    private fun estaDentroDelBoton(x: Float, y: Float): Boolean {
-        return hypot(x - centroX, y - centroY) <= radioBoton * 1.4f
+    private fun manejarModoDosEsquinas(event: MotionEvent) {
+        if (event.actionMasked != MotionEvent.ACTION_DOWN) return
+
+        val (cx1, cy1) = coordenadasDe(configuracion.esquinaCandado)
+        val (cx2, cy2) = coordenadasDe(configuracion.esquinaCandado.opuesta())
+
+        if (!esperandoSegundaEsquina) {
+            mostrarIndicadorTemporal()
+            if (estaDentroDe(event.x, event.y, cx1, cy1)) {
+                iniciarVentanaSegundaEsquina()
+            }
+        } else {
+            when {
+                estaDentroDe(event.x, event.y, cx2, cy2) -> {
+                    cancelarSecuenciaEsquinas()
+                    alDesbloquear()
+                }
+
+                estaDentroDe(event.x, event.y, cx1, cy1) -> {
+                    iniciarVentanaSegundaEsquina()
+                }
+
+                else -> {
+                    cancelarSecuenciaEsquinas()
+                    mostrarIndicadorTemporal()
+                }
+            }
+        }
+    }
+
+    private fun iniciarVentanaSegundaEsquina() {
+        removeCallbacks(ocultarIndicadorRunnable)
+        removeCallbacks(cancelarSecuenciaRunnable)
+        indicadorVisible = true
+        esperandoSegundaEsquina = true
+        invalidate()
+        postDelayed(cancelarSecuenciaRunnable, ventanaSegundaEsquinaMs)
+    }
+
+    private fun cancelarSecuenciaEsquinas() {
+        removeCallbacks(cancelarSecuenciaRunnable)
+        esperandoSegundaEsquina = false
+    }
+
+    private fun coordenadasDe(esquina: EsquinaCandado): Pair<Float, Float> {
+        val x = when (esquina) {
+            EsquinaCandado.SUPERIOR_DERECHA,
+            EsquinaCandado.INFERIOR_DERECHA -> width - margenEsquina
+            EsquinaCandado.SUPERIOR_IZQUIERDA,
+            EsquinaCandado.INFERIOR_IZQUIERDA -> margenEsquina
+        }
+        val y = when (esquina) {
+            EsquinaCandado.SUPERIOR_DERECHA,
+            EsquinaCandado.SUPERIOR_IZQUIERDA -> margenEsquina
+            EsquinaCandado.INFERIOR_DERECHA,
+            EsquinaCandado.INFERIOR_IZQUIERDA -> height - margenEsquina
+        }
+        return x to y
+    }
+
+    private fun estaDentroDe(x: Float, y: Float, cx: Float, cy: Float): Boolean {
+        return hypot(x - cx, y - cy) <= radioBoton * 1.4f
     }
 
     private fun mostrarIndicadorTemporal() {
@@ -147,7 +218,7 @@ class VistaEscudoTactil(
 
     private fun programarOcultado() {
         removeCallbacks(ocultarIndicadorRunnable)
-        if (animador?.isRunning != true) {
+        if (animador?.isRunning != true && !esperandoSegundaEsquina) {
             postDelayed(ocultarIndicadorRunnable, tiempoOcultarIndicadorMs)
         }
     }
@@ -187,22 +258,55 @@ class VistaEscudoTactil(
     }
 
     override fun onDraw(canvas: Canvas) {
-        if (!indicadorVisible) return
-
-        val cx = centroX
-        val cy = centroY
-
-        // Círculo base y borde neón tenue
-        canvas.drawCircle(cx, cy, radioBoton, pinturaFondo)
-        canvas.drawCircle(cx, cy, radioBoton, pinturaBorde)
-
-        // Arco de progreso alrededor del candado
-        if (progreso > 0f) {
-            areaArco.set(cx - radioBoton, cy - radioBoton, cx + radioBoton, cy + radioBoton)
-            canvas.drawArc(areaArco, -90f, progreso * 360f, false, pinturaProgreso)
+        // En modo solo audio la pantalla queda en negro puro OLED incluso sin indicador
+        if (configuracion.modoSoloAudio) {
+            canvas.drawColor(Color.BLACK)
         }
 
-        // Cuerpo del candado
+        if (!indicadorVisible) return
+
+        val (cx1, cy1) = coordenadasDe(configuracion.esquinaCandado)
+
+        when (configuracion.metodoDesbloqueo) {
+            MetodoDesbloqueo.MANTENER_CANDADO -> {
+                canvas.drawCircle(cx1, cy1, radioBoton, pinturaFondo)
+                canvas.drawCircle(cx1, cy1, radioBoton, pinturaBorde)
+
+                if (progreso > 0f) {
+                    areaArco.set(cx1 - radioBoton, cy1 - radioBoton, cx1 + radioBoton, cy1 + radioBoton)
+                    canvas.drawArc(areaArco, -90f, progreso * 360f, false, pinturaProgreso)
+                }
+                dibujarCandado(canvas, cx1, cy1)
+            }
+
+            MetodoDesbloqueo.DOS_ESQUINAS -> {
+                // Esquina 1
+                canvas.drawCircle(
+                    cx1,
+                    cy1,
+                    radioBoton,
+                    if (esperandoSegundaEsquina) pinturaFondoPasoCompletado else pinturaFondo
+                )
+                canvas.drawCircle(
+                    cx1,
+                    cy1,
+                    radioBoton,
+                    if (esperandoSegundaEsquina) pinturaProgreso else pinturaBorde
+                )
+                dibujarNumeroCentrado(canvas, "1", cx1, cy1)
+
+                // Esquina 2 (aparece al tocar la esquina 1)
+                if (esperandoSegundaEsquina) {
+                    val (cx2, cy2) = coordenadasDe(configuracion.esquinaCandado.opuesta())
+                    canvas.drawCircle(cx2, cy2, radioBoton, pinturaFondo)
+                    canvas.drawCircle(cx2, cy2, radioBoton, pinturaProgreso)
+                    dibujarNumeroCentrado(canvas, "2", cx2, cy2)
+                }
+            }
+        }
+    }
+
+    private fun dibujarCandado(canvas: Canvas, cx: Float, cy: Float) {
         val anchoCandado = 9f * densidad
         val altoCandado = 7f * densidad
         areaCuerpoCandado.set(
@@ -213,7 +317,6 @@ class VistaEscudoTactil(
         )
         canvas.drawRoundRect(areaCuerpoCandado, 2.5f * densidad, 2.5f * densidad, pinturaIcono)
 
-        // Arco superior del candado
         val radioArco = 5.5f * densidad
         areaArcoCandado.set(
             cx - radioArco,
@@ -224,9 +327,15 @@ class VistaEscudoTactil(
         canvas.drawArc(areaArcoCandado, 180f, 180f, false, pinturaIcono)
     }
 
+    private fun dibujarNumeroCentrado(canvas: Canvas, texto: String, cx: Float, cy: Float) {
+        val desplazamientoY = (pinturaNumero.descent() + pinturaNumero.ascent()) / 2f
+        canvas.drawText(texto, cx, cy - desplazamientoY, pinturaNumero)
+    }
+
     override fun onDetachedFromWindow() {
         super.onDetachedFromWindow()
         removeCallbacks(ocultarIndicadorRunnable)
+        removeCallbacks(cancelarSecuenciaRunnable)
         animador?.cancel()
     }
 }

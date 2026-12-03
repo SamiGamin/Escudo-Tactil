@@ -7,9 +7,12 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
-import android.graphics.PixelFormat.TRANSLUCENT
+import android.graphics.PixelFormat
 import android.os.Build
 import android.os.IBinder
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
 import android.provider.Settings
 import android.view.WindowManager
 import androidx.core.app.NotificationCompat
@@ -17,6 +20,7 @@ import androidx.core.content.ContextCompat
 import com.samidev.escudotactil.AplicacionEscudo
 import com.samidev.escudotactil.R
 import com.samidev.escudotactil.dominio.modelo.ConfiguracionEscudo
+import com.samidev.escudotactil.dominio.modelo.MetodoDesbloqueo
 import com.samidev.escudotactil.overlay.VistaEscudoTactil
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -89,9 +93,17 @@ class ServicioBloqueoTactil : Service() {
     }
 
     private fun construirNotificacion(config: ConfiguracionEscudo): Notification {
+        val titulo = if (config.modoSoloAudio) "Escudo activo (Solo audio)" else "Escudo táctil activo"
+        val texto = when (config.metodoDesbloqueo) {
+            MetodoDesbloqueo.MANTENER_CANDADO ->
+                "Mantén el candado ${config.segundosDesbloqueo} s para desbloquear"
+            MetodoDesbloqueo.DOS_ESQUINAS ->
+                "Toca la esquina 1 y luego la opuesta (2) para desbloquear"
+        }
+
         return NotificationCompat.Builder(this, ID_CANAL)
-            .setContentTitle("Escudo táctil activo")
-            .setContentText("Mantén el candado ${config.segundosDesbloqueo} s para desbloquear")
+            .setContentTitle(titulo)
+            .setContentText(texto)
             .setSmallIcon(R.drawable.ic_tile_escudo)
             .setOngoing(true)
             .build()
@@ -105,16 +117,17 @@ class ServicioBloqueoTactil : Service() {
             WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             calcularBanderas(config.mantenerPantallaEncendida),
-            TRANSLUCENT
+            PixelFormat.TRANSLUCENT
         ).apply {
             layoutInDisplayCutoutMode =
                 WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+            screenBrightness = calcularBrillo(config.modoSoloAudio)
         }
 
         val vista = VistaEscudoTactil(
             context = this,
             configuracionInicial = config,
-            alDesbloquear = { stopSelf() }
+            alDesbloquear = { desbloquearPorUsuario(this) }
         )
 
         parametrosVentana = parametros
@@ -126,7 +139,6 @@ class ServicioBloqueoTactil : Service() {
         if (trabajoObservadorConfig != null) return
 
         trabajoObservadorConfig = alcanceServicio.launch {
-            // drop(1) omite el valor inicial que ya se aplicó al crear el escudo
             repositorio.configuracion.drop(1).collect { nuevaConfig ->
                 aplicarNuevaConfiguracion(nuevaConfig)
             }
@@ -140,8 +152,11 @@ class ServicioBloqueoTactil : Service() {
         vista.actualizarConfiguracion(config)
 
         val nuevasBanderas = calcularBanderas(config.mantenerPantallaEncendida)
-        if (params.flags != nuevasBanderas) {
+        val nuevoBrillo = calcularBrillo(config.modoSoloAudio)
+
+        if (params.flags != nuevasBanderas || params.screenBrightness != nuevoBrillo) {
             params.flags = nuevasBanderas
+            params.screenBrightness = nuevoBrillo
             runCatching { gestorVentanas.updateViewLayout(vista, params) }
         }
 
@@ -158,6 +173,10 @@ class ServicioBloqueoTactil : Service() {
         } else {
             base
         }
+    }
+
+    private fun calcularBrillo(modoSoloAudio: Boolean): Float {
+        return if (modoSoloAudio) 0.01f else WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
     }
 
     override fun onDestroy() {
@@ -188,6 +207,27 @@ class ServicioBloqueoTactil : Service() {
 
         fun detener(context: Context) {
             context.stopService(Intent(context, ServicioBloqueoTactil::class.java))
+        }
+
+        fun desbloquearPorUsuario(context: Context) {
+            val app = context.applicationContext as? AplicacionEscudo
+            if (app?.repositorioEscudo?.configuracion?.value?.vibrarAlDesbloquear == true) {
+                ejecutarHapticaDesbloqueo(context)
+            }
+            detener(context)
+        }
+
+        private fun ejecutarHapticaDesbloqueo(context: Context) {
+            val vibrador = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                val manager = context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager
+                manager?.defaultVibrator
+            } else {
+                @Suppress("DEPRECATION")
+                context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+            } ?: return
+
+            if (!vibrador.hasVibrator()) return
+            vibrador.vibrate(VibrationEffect.createPredefined(VibrationEffect.EFFECT_CLICK))
         }
     }
 }

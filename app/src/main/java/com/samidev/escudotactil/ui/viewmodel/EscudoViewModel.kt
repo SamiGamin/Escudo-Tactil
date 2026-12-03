@@ -1,6 +1,7 @@
 package com.samidev.escudotactil.ui.viewmodel
 
 import android.Manifest
+import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
@@ -10,9 +11,12 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import com.samidev.escudotactil.datos.RepositorioEscudo
+import com.samidev.escudotactil.dominio.datos.RepositorioEscudo
+
 import com.samidev.escudotactil.dominio.modelo.EsquinaCandado
 import com.samidev.escudotactil.dominio.modelo.EstadoPermisos
+import com.samidev.escudotactil.dominio.modelo.MetodoDesbloqueo
+import com.samidev.escudotactil.servicio.ServicioAccesibilidadEscudo
 import com.samidev.escudotactil.servicio.ServicioBloqueoTactil
 import com.samidev.escudotactil.ui.estado.EstadoUiEscudo
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -30,12 +34,15 @@ class EscudoViewModel(
     val estadoUi: StateFlow<EstadoUiEscudo> = combine(
         ServicioBloqueoTactil.estaActivo,
         repositorio.configuracion,
-        _permisos
-    ) { activo, configuracion, permisos ->
+        _permisos,
+        ServicioAccesibilidadEscudo.estaConectado
+    ) { activo, configuracion, permisos, accesibilidadConectada ->
         EstadoUiEscudo(
             escudoActivo = activo,
             configuracion = configuracion,
-            permisos = permisos
+            permisos = permisos.copy(
+                tieneAccesibilidad = permisos.tieneAccesibilidad || accesibilidadConectada
+            )
         )
     }.stateIn(
         scope = viewModelScope,
@@ -45,18 +52,38 @@ class EscudoViewModel(
 
     fun refrescarPermisos(context: Context) {
         val tieneOverlay = Settings.canDrawOverlays(context)
-        val tieneNotif = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || ContextCompat.checkSelfPermission(
-            context,
-            Manifest.permission.POST_NOTIFICATIONS
-        ) == PackageManager.PERMISSION_GRANTED
+        val tieneNotif = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) == PackageManager.PERMISSION_GRANTED
+        } else {
+            true
+        }
         val powerManager = context.getSystemService(Context.POWER_SERVICE) as PowerManager
         val sinRestricciones = powerManager.isIgnoringBatteryOptimizations(context.packageName)
+        val tieneAccesibilidad = verificarAccesibilidad(context)
 
         _permisos.value = EstadoPermisos(
             tieneOverlay = tieneOverlay,
             tieneNotificaciones = tieneNotif,
-            bateriaSinRestricciones = sinRestricciones
+            bateriaSinRestricciones = sinRestricciones,
+            tieneAccesibilidad = tieneAccesibilidad
         )
+    }
+
+    private fun verificarAccesibilidad(context: Context): Boolean {
+        if (ServicioAccesibilidadEscudo.estaConectado.value) return true
+        val habilitados = Settings.Secure.getString(
+            context.contentResolver,
+            Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
+        ) ?: return false
+
+        val componente = ComponentName(context, ServicioAccesibilidadEscudo::class.java)
+        return habilitados.split(':').any { entrada ->
+            entrada.equals(componente.flattenToString(), ignoreCase = true) ||
+                    entrada.equals(componente.flattenToShortString(), ignoreCase = true)
+        }
     }
 
     fun alternarEscudo(context: Context) {
@@ -67,17 +94,14 @@ class EscudoViewModel(
         }
     }
 
-    fun cambiarSegundosDesbloqueo(segundos: Int) {
-        repositorio.actualizarSegundos(segundos)
-    }
-
-    fun cambiarEsquinaCandado(esquina: EsquinaCandado) {
-        repositorio.actualizarEsquina(esquina)
-    }
-
-    fun cambiarPantallaEncendida(activa: Boolean) {
-        repositorio.actualizarPantallaEncendida(activa)
-    }
+    fun cambiarMetodoDesbloqueo(metodo: MetodoDesbloqueo) = repositorio.actualizarMetodoDesbloqueo(metodo)
+    fun cambiarSegundosDesbloqueo(segundos: Int) = repositorio.actualizarSegundos(segundos)
+    fun cambiarEsquinaCandado(esquina: EsquinaCandado) = repositorio.actualizarEsquina(esquina)
+    fun cambiarPantallaEncendida(activa: Boolean) = repositorio.actualizarPantallaEncendida(activa)
+    fun cambiarModoSoloAudio(activo: Boolean) = repositorio.actualizarModoSoloAudio(activo)
+    fun cambiarBloquearVolumen(activo: Boolean) = repositorio.actualizarBloquearVolumen(activo)
+    fun cambiarComboVolumen(activo: Boolean) = repositorio.actualizarComboVolumen(activo)
+    fun cambiarVibracion(activa: Boolean) = repositorio.actualizarVibracion(activa)
 
     companion object {
         fun crearFactory(repositorio: RepositorioEscudo): ViewModelProvider.Factory {

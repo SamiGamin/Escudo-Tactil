@@ -106,6 +106,15 @@ fun PantallaInicio(
                 )
             }
         )
+        FilaPermiso(
+            titulo = "Accesibilidad (Opcional)",
+            descripcion = "Bloquea botones de volumen y habilita desbloqueo Vol+ / Vol-",
+            concedido = estado.permisos.tieneAccesibilidad,
+            textoAccion = "Configurar",
+            alSolicitar = {
+                contexto.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+            }
+        )
 
         Spacer(Modifier.height(4.dp))
 

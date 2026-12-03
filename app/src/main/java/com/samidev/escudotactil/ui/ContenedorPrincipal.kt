@@ -72,9 +72,15 @@ fun ContenedorPrincipal(viewModel: EscudoViewModel) {
 
             PestanaApp.AJUSTES -> PantallaConfiguracion(
                 configuracion = estadoUi.configuracion,
+                tieneAccesibilidad = estadoUi.permisos.tieneAccesibilidad,
+                alCambiarMetodo = viewModel::cambiarMetodoDesbloqueo,
                 alCambiarSegundos = viewModel::cambiarSegundosDesbloqueo,
                 alCambiarEsquina = viewModel::cambiarEsquinaCandado,
                 alCambiarPantallaEncendida = viewModel::cambiarPantallaEncendida,
+                alCambiarModoSoloAudio = viewModel::cambiarModoSoloAudio,
+                alCambiarBloquearVolumen = viewModel::cambiarBloquearVolumen,
+                alCambiarComboVolumen = viewModel::cambiarComboVolumen,
+                alCambiarVibracion = viewModel::cambiarVibracion,
                 modifier = Modifier.padding(paddingInterno)
             )
         }
