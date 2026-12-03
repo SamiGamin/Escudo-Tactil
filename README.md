@@ -76,7 +76,7 @@ El APK generado quedará en `app/build/outputs/apk/debug/app-debug.apk`.
 
 ## Hoja de ruta
 
-Consulta las próximas funciones planificadas en [ROADMAP.md](https://gemini.google.com/app/ROADMAP.md).
+Consulta las próximas funciones planificadas en [ROADMAP.md](https://github.com/SamiGamin/Escudo-Tactil/blob/master/ROADMAP.md).
 
 ## Contribuciones y Licencia
 
