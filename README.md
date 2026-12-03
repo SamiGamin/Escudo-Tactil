@@ -4,7 +4,8 @@
   <p><strong>Bloqueador de pantalla táctil ligero y de código abierto para Android.</strong></p>
   <p>Sin anuncios, sin rastreadores y sin suscripciones. Pensado para evitar toques accidentales mientras se reproducen videos en YouTube u otras apps.</p>
 
-  <p>
+ <p>
+    <img src="https://github.com/SamiGamin/Escudo-Tactil/actions/workflows/ci.yml/badge.svg" alt="CI" />
     <img src="https://img.shields.io/badge/Kotlin-2.0-7F52FF?style=flat-square&logo=kotlin&logoColor=white" alt="Kotlin" />
     <img src="https://img.shields.io/badge/Jetpack_Compose-Material_3-4285F4?style=flat-square&logo=jetpackcompose&logoColor=white" alt="Jetpack Compose" />
     <img src="https://img.shields.io/badge/Android-API_29+-3DDC84?style=flat-square&logo=android&logoColor=white" alt="Android API 29+" />
