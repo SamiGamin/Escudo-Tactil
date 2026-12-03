@@ -36,7 +36,7 @@ Plan de evolución pública del proyecto. Las prioridades pueden ajustarse segú
 
 ## v1.3.0 — Pulido y distribución abierta
 
-- [ ] **CI/CD con GitHub Actions:** Compilación automática, validación de lint y publicación de APKs firmados en GitHub Releases.
-- [ ] **Soporte multilenguaje:** Recursos `strings.xml` en Español e Inglés.
-- [ ] **Diagnóstico para capas OEM:** Accesos directos específicos para permisos en segundo plano de HyperOS/MIUI, One UI y ColorOS.
-- [ ] **Publicación en F-Droid / IzzyOnDroid** (metadatos reproducibles).
+- [x] **CI/CD con GitHub Actions:** Compilación automática, validación de lint y publicación de APKs firmados en GitHub Releases.
+- [x] **Soporte multilenguaje:** Recursos `strings.xml` en Español e Inglés.
+- [x] **Diagnóstico para capas OEM:** Accesos directos específicos para permisos en segundo plano de HyperOS/MIUI, One UI y ColorOS.
+- [x] **Publicación en F-Droid / IzzyOnDroid** (metadatos reproducibles).
