@@ -87,9 +87,9 @@ fun PantallaInicio(
         if (estado.escudoActivo && textoRestante != null) {
             Text(
                 text = if (estado.temporizador.finalizado) {
-                    stringResource(R.string.temp_finalizado)
+                    stringResource(R.string.temp_restante, textoRestante)
                 } else {
-                    stringResource(R.string.temp_restante)
+                    stringResource(R.string.temp_fase_solo_audio, textoRestante)
                 },
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.primary
@@ -195,7 +195,10 @@ fun PantallaInicio(
         Spacer(Modifier.height(4.dp))
 
         Text(
-            text = stringResource(R.string.tip_mosaico),
+            text = stringResource(
+                R.string.tip_mosaico,
+                stringResource(R.string.tile_etiqueta)
+            ),
             style = MaterialTheme.typography.bodySmall,
             color = TextoSecundario
         )

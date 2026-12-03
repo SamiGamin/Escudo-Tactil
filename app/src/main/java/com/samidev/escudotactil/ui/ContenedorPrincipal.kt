@@ -24,6 +24,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.samidev.escudotactil.R
 import com.samidev.escudotactil.ui.pantallas.PantallaConfiguracion
 import com.samidev.escudotactil.ui.pantallas.PantallaInicio
@@ -43,6 +44,7 @@ fun ContenedorPrincipal(viewModel: EscudoViewModel) {
     val lifecycleOwner = LocalLifecycleOwner.current
     val estadoUi by viewModel.estadoUi.collectAsState()
     var pestanaActual by rememberSaveable { mutableStateOf(PestanaApp.INICIO) }
+    val estadoActualizacion by viewModel.estadoActualizacion.collectAsStateWithLifecycle()
 
     DisposableEffect(lifecycleOwner) {
         val observador = LifecycleEventObserver { _, evento ->
@@ -98,6 +100,9 @@ fun ContenedorPrincipal(viewModel: EscudoViewModel) {
                 alCambiarTransicionSoloAudio = viewModel::cambiarTransicionSoloAudio,
                 alCambiarDesvanecerAudio = viewModel::cambiarDesvanecerAudio,
                 alCambiarLimiteVolumen = viewModel::cambiarLimiteVolumen,
+                estadoActualizacion = estadoActualizacion,
+                alBuscarActualizacion = viewModel::buscarActualizaciones,
+                alDescargarActualizacion = { viewModel.descargarEInstalarActualizacion(contexto) }
             )
         }
     }

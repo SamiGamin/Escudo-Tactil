@@ -1,5 +1,7 @@
 package com.samidev.escudotactil.ui.pantallas
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -12,20 +14,27 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.samidev.escudotactil.BuildConfig
 import com.samidev.escudotactil.R
+import com.samidev.escudotactil.dominio.datos.EstadoActualizacion
+import com.samidev.escudotactil.dominio.datos.VerificadorActualizaciones
 import com.samidev.escudotactil.dominio.modelo.ConfiguracionEscudo
 import com.samidev.escudotactil.dominio.modelo.EsquinaCandado
 import com.samidev.escudotactil.dominio.modelo.LimiteVolumen
@@ -54,6 +63,9 @@ fun PantallaConfiguracion(
     alCambiarTransicionSoloAudio: (Boolean) -> Unit,
     alCambiarDesvanecerAudio: (Boolean) -> Unit,
     alCambiarLimiteVolumen: (LimiteVolumen) -> Unit,
+    estadoActualizacion: EstadoActualizacion,
+    alBuscarActualizacion: () -> Unit,
+    alDescargarActualizacion: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -108,7 +120,7 @@ fun PantallaConfiguracion(
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
-                        text = stringResource(R.string.segundos_titulo),
+                        stringResource(R.string.segundos_titulo, configuracion.segundosDesbloqueo),
                         style = MaterialTheme.typography.titleSmall
                     )
                     Text(
@@ -225,7 +237,6 @@ fun PantallaConfiguracion(
             alCambiar = alCambiarPausarAudio
         )
 
-        Spacer(Modifier.height(12.dp))
         Text(
             text = stringResource(R.string.seccion_modo_calma),
             style = MaterialTheme.typography.titleMedium,
@@ -309,7 +320,124 @@ fun PantallaConfiguracion(
                 }
             }
         }
+        val contexto = LocalContext.current
+
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(containerColor = SuperficieTarjeta)
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.act_titulo),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = CianNeon
+                )
+                Text(
+                    text = stringResource(R.string.act_version_actual, BuildConfig.VERSION_NAME),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = TextoSecundario
+                )
+
+                when (estadoActualizacion) {
+                    is EstadoActualizacion.Inactivo -> Unit
+                    is EstadoActualizacion.Verificando -> {
+                        Text(
+                            text = stringResource(R.string.act_verificando),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = TextoSecundario
+                        )
+                    }
+                    is EstadoActualizacion.Actualizada -> {
+                        Text(
+                            text = stringResource(R.string.act_al_dia),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = CianNeon
+                        )
+                    }
+                    is EstadoActualizacion.Error -> {
+                        Text(
+                            text = stringResource(R.string.act_error),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                    is EstadoActualizacion.Disponible -> {
+                        Text(
+                            text = stringResource(R.string.act_disponible, estadoActualizacion.version),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = CianNeon
+                        )
+                        Button(
+                            onClick = {
+                                val intent = Intent(
+                                    Intent.ACTION_VIEW,
+                                    Uri.parse(estadoActualizacion.urlDescarga)
+                                )
+                                contexto.startActivity(intent)
+                            }
+                        ) {
+                            Text(stringResource(R.string.act_btn_descargar, estadoActualizacion.version))
+                        }
+                    }
+
+                    is EstadoActualizacion.Descargando -> {
+                        val textoProgreso = if (estadoActualizacion.progreso >= 0f) {
+                            val porcentaje = (estadoActualizacion.progreso * 100).toInt()
+                            stringResource(R.string.act_descargando, estadoActualizacion.version, porcentaje)
+                        } else {
+                            stringResource(R.string.act_descargando_indeterminado, estadoActualizacion.version)
+                        }
+                        Text(
+                            text = textoProgreso,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = CianNeon
+                        )
+                        if (estadoActualizacion.progreso >= 0f) {
+                            LinearProgressIndicator(
+                                progress = { estadoActualizacion.progreso },
+                                modifier = Modifier.fillMaxWidth(),
+                                color = CianNeon
+                            )
+                        } else {
+                            LinearProgressIndicator(
+                                modifier = Modifier.fillMaxWidth(),
+                                color = CianNeon
+                            )
+                        }
+                    }
+                    is EstadoActualizacion.ListaParaInstalar -> {
+                        Text(
+                            text = stringResource(R.string.act_lista_instalar, estadoActualizacion.version),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = CianNeon
+                        )
+                        Button(
+                            onClick = {
+                                VerificadorActualizaciones.instalarApk(contexto, estadoActualizacion.archivoApk)
+                            }
+                        ) {
+                            Text(stringResource(R.string.act_btn_instalar, estadoActualizacion.version))
+                        }
+                    }
+                }
+
+                OutlinedButton(
+
+                    onClick = alBuscarActualizacion,
+                    enabled = estadoActualizacion !is EstadoActualizacion.Verificando &&
+                            estadoActualizacion !is EstadoActualizacion.Descargando
+                ) {
+                    Text(stringResource(R.string.act_btn_buscar))
+                }
+            }
+        }
     }
+    Spacer(Modifier.height(12.dp))
+
 }
 
 @Composable

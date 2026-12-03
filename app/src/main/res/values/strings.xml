@@ -109,7 +109,7 @@
     <string name="seccion_modo_calma">Calm Mode</string>
     <string name="switch_sigiloso_titulo">Stealth lock</string>
     <string name="switch_sigiloso_desc">Ignores random taps with zero visual feedback and uses a muted gray lock.</string>
-    <string name="switch_filtro_calma_titulo">Calm Filter (warm + 30% brightness)</string>
+    <string name="switch_filtro_calma_titulo" formatted="false">Calm Filter (warm + 30% brightness)</string>
     <string name="switch_filtro_calma_desc">Softens saturated colors with a subtle warm veil and caps screen brightness.</string>
     <string name="switch_orientacion_titulo">Lock landscape orientation</string>
     <string name="switch_orientacion_desc">Prevents rotating the phone from exiting full-screen video.</string>
@@ -124,4 +124,19 @@
     <string name="volumen_40">40%</string>
     <string name="volumen_50">50%</string>
     <string name="volumen_60">60%</string>
+
+    <!-- Updates -->
+    <string name="act_titulo">Updates (GitHub)</string>
+    <string name="act_version_actual">Installed version: v%1$s</string>
+    <string name="act_btn_buscar">Check for updates</string>
+    <string name="act_verificando">Checking GitHub Releases…</string>
+    <string name="act_al_dia">You already have the latest version.</string>
+    <string name="act_disponible">New version available: %1$s</string>
+    <string name="act_btn_descargar">Download APK (%1$s)</string>
+    <string name="act_error">Could not reach GitHub. Please try again.</string>
+
+    <string name="act_descargando">Downloading %1$s (%2$d%%)…</string>
+    <string name="act_descargando_indeterminado">Downloading %1$s…</string>
+    <string name="act_lista_instalar">Download complete (%1$s). If prompted for permission, return and tap Install.</string>
+    <string name="act_btn_instalar">Install %1$s</string>
 </resources>

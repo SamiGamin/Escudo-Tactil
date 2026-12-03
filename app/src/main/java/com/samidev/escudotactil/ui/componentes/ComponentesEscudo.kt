@@ -59,7 +59,7 @@ fun TarjetaEstadoEscudo(
             Spacer(Modifier.height(6.dp))
             Text(
                 text = if (activo) {
-                    stringResource(R.string.desc_escudo_activo_candado)
+                    stringResource(R.string.desc_escudo_activo_candado, segundosDesbloqueo)
                 } else {
                     stringResource(R.string.desc_escudo_espera)
                 },

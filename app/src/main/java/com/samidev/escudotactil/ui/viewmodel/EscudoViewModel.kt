@@ -11,7 +11,9 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.samidev.escudotactil.dominio.datos.EstadoActualizacion
 import com.samidev.escudotactil.dominio.datos.RepositorioEscudo
+import com.samidev.escudotactil.dominio.datos.VerificadorActualizaciones
 
 import com.samidev.escudotactil.dominio.modelo.EsquinaCandado
 import com.samidev.escudotactil.dominio.modelo.EstadoPermisos
@@ -24,8 +26,10 @@ import com.samidev.escudotactil.ui.estado.EstadoUiEscudo
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 class EscudoViewModel(
     private val repositorio: RepositorioEscudo
@@ -82,6 +86,48 @@ class EscudoViewModel(
             tieneAccesibilidad = tieneAccesibilidad
         )
     }
+    private val _estadoActualizacion = MutableStateFlow<EstadoActualizacion>(EstadoActualizacion.Inactivo)
+    val estadoActualizacion: StateFlow<EstadoActualizacion> = _estadoActualizacion.asStateFlow()
+
+    fun buscarActualizaciones() {
+        if (_estadoActualizacion.value is EstadoActualizacion.Verificando) return
+        viewModelScope.launch {
+            _estadoActualizacion.value = EstadoActualizacion.Verificando
+            _estadoActualizacion.value = VerificadorActualizaciones.verificar()
+        }
+
+    }
+    fun descargarEInstalarActualizacion(context: Context) {
+        val estadoActual = _estadoActualizacion.value as? EstadoActualizacion.Disponible ?: return
+        val appContext = context.applicationContext
+
+        viewModelScope.launch {
+            _estadoActualizacion.value = EstadoActualizacion.Descargando(estadoActual.version, 0f)
+
+            val archivo = VerificadorActualizaciones.descargarApk(
+                context = appContext,
+                version = estadoActual.version,
+                urlDescarga = estadoActual.urlDescarga,
+                alProgresar = { progreso ->
+                    _estadoActualizacion.value = EstadoActualizacion.Descargando(
+                        version = estadoActual.version,
+                        progreso = progreso
+                    )
+                }
+            )
+
+            if (archivo != null) {
+                _estadoActualizacion.value = EstadoActualizacion.ListaParaInstalar(
+                    version = estadoActual.version,
+                    archivoApk = archivo
+                )
+                VerificadorActualizaciones.instalarApk(appContext, archivo)
+            } else {
+                _estadoActualizacion.value = EstadoActualizacion.Error
+            }
+        }
+    }
+
 
     private fun verificarAccesibilidad(context: Context): Boolean {
         if (ServicioAccesibilidadEscudo.estaConectado.value) return true
