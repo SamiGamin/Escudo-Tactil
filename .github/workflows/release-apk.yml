@@ -43,6 +43,14 @@ jobs:
           fi
           printf '%s' "$KEYSTORE_BASE64" | tr -d '\r\n' | base64 --decode > app/release.jks
 
+      - name: Compilar APK Release firmado
+        env:
+          KEYSTORE_FILE: release.jks
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: ./gradlew assembleRelease --no-daemon
+
       - name: Preparar APK con nombre y SHA-256
         run: |
           VERSION="${GITHUB_REF_NAME:-manual}"
@@ -60,30 +68,29 @@ jobs:
           echo "APK_NAME=$DESTINO" >> "$GITHUB_ENV"
           echo "SHA_NAME=${DESTINO}.sha256" >> "$GITHUB_ENV"
 
-      - name: Compilar APK Release firmado
-        env:
-          KEYSTORE_FILE: release.jks
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: ./gradlew assembleRelease --no-daemon
-
-      - name: Preparar APK con nombre y SHA-256
+      - name: Verificar firma V2/V3 con apksigner
         run: |
-          VERSION="${GITHUB_REF_NAME:-manual}"
-          ORIGEN=$(find app/build/outputs/apk/release -maxdepth 1 -name "*.apk" | head -n 1)
+          SDK_ROOT="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          APKSIGNER=$(find "$SDK_ROOT/build-tools" -maxdepth 2 -name "apksigner" | sort -V | tail -n 1)
 
-          if [ -z "$ORIGEN" ]; then
-            echo "Error: no se encontró el APK compilado en app/build/outputs/apk/release."
+          if [ -z "$APKSIGNER" ]; then
+            echo "Error: no se encontró apksigner en $SDK_ROOT/build-tools."
             exit 1
           fi
 
-          DESTINO="EscudoTactil-${VERSION}.apk"
-          cp "$ORIGEN" "$DESTINO"
-          sha256sum "$DESTINO" > "${DESTINO}.sha256"
+          echo "Usando: $APKSIGNER"
+          SALIDA=$("$APKSIGNER" verify --verbose --print-certs "$APK_NAME" 2>&1) || {
+            echo "$SALIDA"
+            echo "Error: apksigner rechazó la firma del APK."
+            exit 1
+          }
 
-          echo "APK_NAME=$DESTINO" >> "$GITHUB_ENV"
-          echo "SHA_NAME=${DESTINO}.sha256" >> "$GITHUB_ENV"
+          echo "$SALIDA"
+
+          if ! printf '%s\n' "$SALIDA" | grep -Eq "Verified using v[23] scheme .*: true"; then
+            echo "Error: el APK no tiene firma válida con esquema V2 o V3."
+            exit 1
+          fi
 
       - name: Subir artefacto de compilación
         uses: actions/upload-artifact@v4
