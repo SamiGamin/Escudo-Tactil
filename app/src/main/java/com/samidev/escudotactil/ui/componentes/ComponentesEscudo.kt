@@ -23,12 +23,15 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.samidev.escudotactil.R
 import com.samidev.escudotactil.ui.theme.CianNeon
 import com.samidev.escudotactil.ui.theme.RosaAlerta
 import com.samidev.escudotactil.ui.theme.SuperficieTarjeta
 import com.samidev.escudotactil.ui.theme.TextoSecundario
 import com.samidev.escudotactil.ui.theme.VerdeOk
+import com.samidev.escudotactil.util.CapaOem
 
 
 @Composable
@@ -49,16 +52,16 @@ fun TarjetaEstadoEscudo(
     ) {
         Column(modifier = Modifier.padding(20.dp)) {
             Text(
-                text = if (activo) "ESCUDO ACTIVO" else "ESCUDO EN ESPERA",
+                text = if (activo) stringResource(R.string.estado_escudo_activo) else stringResource(R.string.estado_escudo_espera),
                 style = MaterialTheme.typography.labelLarge,
                 color = if (activo) RosaAlerta else CianNeon
             )
             Spacer(Modifier.height(6.dp))
             Text(
                 text = if (activo) {
-                    "Los toques están bloqueados. Mantén el candado $segundosDesbloqueo s para salir."
+                    stringResource(R.string.desc_escudo_activo_candado)
                 } else {
-                    "Listo para activar desde aquí o desde el mosaico de Ajustes Rápidos."
+                    stringResource(R.string.desc_escudo_espera)
                 },
                 style = MaterialTheme.typography.bodyMedium,
                 color = TextoSecundario
@@ -75,7 +78,7 @@ fun TarjetaEstadoEscudo(
                     .fillMaxWidth()
                     .height(50.dp)
             ) {
-                Text(if (activo) "Desactivar escudo" else "Activar escudo ahora")
+                Text(if (activo) stringResource(R.string.btn_desactivar_escudo) else stringResource(R.string.btn_activar_escudo))
             }
         }
     }
@@ -124,6 +127,46 @@ fun FilaPermiso(
             if (!concedido) {
                 OutlinedButton(onClick = alSolicitar) {
                     Text(textoAccion)
+                }
+            }
+        }
+    }
+}
+@Composable
+fun TarjetaDiagnosticoOem(
+    capa: CapaOem,
+    alAbrirFabricante: () -> Unit,
+    alAbrirInfoApp: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = SuperficieTarjeta),
+        border = BorderStroke(1.dp, CianNeon.copy(alpha = 0.25f))
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text(
+                text = stringResource(R.string.oem_titulo, capa.nombreVisible),
+                style = MaterialTheme.typography.titleSmall,
+                color = CianNeon
+            )
+            Text(
+                text = stringResource(capa.descripcionRes),
+                style = MaterialTheme.typography.bodySmall,
+                color = TextoSecundario
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (capa.tieneAccesoDirectoEspecifico) {
+                    OutlinedButton(onClick = alAbrirFabricante) {
+                        Text(stringResource(R.string.oem_btn_permisos_fabricante))
+                    }
+                }
+                OutlinedButton(onClick = alAbrirInfoApp) {
+                    Text(stringResource(R.string.oem_btn_info_app))
                 }
             }
         }

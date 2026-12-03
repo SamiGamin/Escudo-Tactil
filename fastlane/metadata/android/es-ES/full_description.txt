@@ -1,0 +1,8 @@
+Escudo Táctil bloquea los toques accidentales de la pantalla sobre YouTube u otros reproductores, sin anuncios, sin rastreadores y sin permiso de Internet.
+
+Funciones principales:
+- Activación instantánea desde Ajustes Rápidos.
+- Desbloqueo a prueba de accidentes: mantén un solo dedo sobre el candado (2–5 s) o usa secuencia de dos esquinas opuestas.
+- Bloqueo opcional de botones físicos de volumen y combo Vol+ / Vol- mediante Accesibilidad.
+- Modo bolsillo / solo audio con fondo negro OLED y brillo mínimo.
+- Temporizador de cierre suave con atenuación gradual de 30 segundos y pausa automática de reproducción.

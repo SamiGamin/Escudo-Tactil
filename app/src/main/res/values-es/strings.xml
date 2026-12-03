@@ -1,0 +1,102 @@
+<resources>
+    <string name="app_name">Escudo Tactil</string>
+    <string name="tile_etiqueta">Escudo Táctil</string>
+    <string name="tile_estado_bloqueado">Bloqueado</string>
+    <string name="tile_estado_listo">Listo</string>
+    <string name="accesibilidad_etiqueta">Escudo Táctil (Volumen)</string>
+    <string name="descripcion_accesibilidad_escudo">Permite bloquear los botones físicos de volumen y desbloquear manteniendo Vol+ y Vol- mientras el escudo está activo. No lee el contenido de tu pantalla.</string>
+
+    <!-- Navegación -->
+    <string name="nav_inicio">Inicio</string>
+    <string name="nav_ajustes">Ajustes</string>
+
+    <!-- Pantalla Inicio -->
+    <string name="estado_escudo_activo">ESCUDO ACTIVO</string>
+    <string name="estado_escudo_espera">ESCUDO EN ESPERA</string>
+    <string name="desc_escudo_activo_candado">Los toques están bloqueados. Mantén el candado %1$d s para salir.</string>
+    <string name="desc_escudo_activo_esquinas">Los toques están bloqueados. Toca la esquina 1 y luego la opuesta (2) para salir.</string>
+    <string name="desc_escudo_espera">Listo para activar desde aquí o desde el mosaico de Ajustes Rápidos.</string>
+    <string name="btn_activar_escudo">Activar escudo ahora</string>
+    <string name="btn_desactivar_escudo">Desactivar escudo</string>
+
+    <!-- Temporizador -->
+    <string name="temp_titulo">Temporizador de cierre suave</string>
+    <string name="temp_desc">Atenúa la pantalla al final y pausa el video automáticamente.</string>
+    <string name="temp_restante">Cierre suave en: %1$s</string>
+    <string name="temp_finalizado">Temporizador finalizado · Reproducción pausada</string>
+    <string name="temp_sin_limite">Sin límite</string>
+    <string name="temp_5_min">5 min</string>
+    <string name="temp_10_min">10 min</string>
+    <string name="temp_15_min">15 min</string>
+    <string name="temp_30_min">30 min</string>
+
+    <!-- Permisos -->
+    <string name="permisos_titulo">Permisos del sistema</string>
+    <string name="permiso_overlay_titulo">Superposición sobre apps</string>
+    <string name="permiso_overlay_desc">Obligatorio para bloquear toques sobre YouTube</string>
+    <string name="permiso_overlay_accion">Activar</string>
+    <string name="permiso_notif_titulo">Notificaciones del servicio</string>
+    <string name="permiso_notif_desc">Mantiene estable el bloqueo en primer plano</string>
+    <string name="permiso_notif_accion">Permitir</string>
+    <string name="permiso_bateria_titulo">Batería sin restricciones</string>
+    <string name="permiso_bateria_desc">Evita que el sistema cierre el escudo en segundo plano</string>
+    <string name="permiso_bateria_accion">Ajustar</string>
+    <string name="permiso_accesibilidad_titulo">Accesibilidad (Opcional)</string>
+    <string name="permiso_accesibilidad_desc">Bloquea botones de volumen y habilita desbloqueo Vol+ / Vol-</string>
+    <string name="permiso_accesibilidad_accion">Configurar</string>
+    <string name="tip_mosaico">Tip: agrega el mosaico \'%1$s\' en tus Ajustes Rápidos para blindar la pantalla sin salir del video.</string>
+
+    <!-- Diagnóstico OEM -->
+    <string name="oem_titulo">Optimización para %1$s</string>
+    <string name="oem_miui_desc">Activa \"Mostrar ventanas emergentes en segundo plano\" y \"Inicio automático\" para que el mosaico no sea bloqueado por el sistema.</string>
+    <string name="oem_samsung_desc">En Información de la app entra a Batería y selecciona \"No restringido\" para evitar cierres en segundo plano.</string>
+    <string name="oem_coloros_desc">Habilita \"Permitir actividad en segundo plano\" e \"Inicio automático\" en la configuración de la app.</string>
+    <string name="oem_generico_desc">Si instalaste el APK fuera de tienda y Accesibilidad aparece bloqueado, abre Info de la app → menú (⋮) → \"Permitir ajustes restringidos\".</string>
+    <string name="oem_btn_permisos_fabricante">Permisos del fabricante</string>
+    <string name="oem_btn_info_app">Info de la app</string>
+
+    <!-- Configuración -->
+    <string name="ajustes_titulo">Ajustes del escudo</string>
+    <string name="metodo_titulo">Método de desbloqueo</string>
+    <string name="metodo_candado">Mantener candado</string>
+    <string name="metodo_candado_resumen">Pulsación continua de un solo dedo sobre el candado.</string>
+    <string name="metodo_esquinas">Dos esquinas</string>
+    <string name="metodo_esquinas_resumen">Toca la esquina principal y luego la opuesta en menos de 2 s.</string>
+    <string name="segundos_titulo">Tiempo para desbloquear: %1$d segundos</string>
+    <string name="segundos_desc">Duración de la pulsación continua sobre el candado.</string>
+    <string name="esquina_titulo_candado">Posición del candado</string>
+    <string name="esquina_titulo_paso1">Esquina inicial (Paso 1)</string>
+    <string name="esquina_sup_der">Arriba Der.</string>
+    <string name="esquina_sup_izq">Arriba Izq.</string>
+    <string name="esquina_inf_der">Abajo Der.</string>
+    <string name="esquina_inf_izq">Abajo Izq.</string>
+
+    <string name="switch_vol_titulo">Bloquear botones de volumen</string>
+    <string name="switch_vol_desc_ok">Anula Vol+ y Vol- mientras el escudo está activo.</string>
+    <string name="switch_vol_desc_req">Activa primero Accesibilidad (Opcional) en la pestaña Inicio.</string>
+    <string name="switch_combo_titulo">Desbloquear con Vol+ y Vol-</string>
+    <string name="switch_combo_desc_ok">Mantén ambos botones físicos 1,5 s para quitar el escudo.</string>
+    <string name="switch_combo_desc_req">Requiere activar Accesibilidad (Opcional) en Inicio.</string>
+    <string name="switch_audio_titulo">Modo bolsillo / solo audio</string>
+    <string name="switch_audio_desc">Oscurece la pantalla en negro OLED y reduce el brillo al mínimo.</string>
+    <string name="switch_pantalla_titulo">Mantener pantalla encendida</string>
+    <string name="switch_pantalla_desc">Evita que el teléfono se suspenda mientras el escudo está activo.</string>
+    <string name="switch_vibracion_titulo">Vibración al desbloquear</string>
+    <string name="switch_vibracion_desc">Confirmación háptica suave al completar el gesto.</string>
+    <string name="switch_atenuacion_titulo">Atenuación progresiva (30 s)</string>
+    <string name="switch_atenuacion_desc">Oscurece gradualmente la pantalla en los últimos 30 segundos del temporizador.</string>
+    <string name="switch_pausa_titulo">Pausar audio al terminar</string>
+    <string name="switch_pausa_desc">Detiene YouTube u otros reproductores automáticamente al llegar a 00:00.</string>
+
+    <!-- Servicio y Overlay -->
+    <string name="canal_notif_nombre">Escudo Táctil</string>
+    <string name="canal_notif_desc">Mantiene activo el bloqueo de pantalla sobre otras apps</string>
+    <string name="notif_titulo_activo">Escudo táctil activo</string>
+    <string name="notif_titulo_solo_audio">Escudo activo (Solo audio)</string>
+    <string name="notif_titulo_temporizador">Escudo activo · %1$s</string>
+    <string name="notif_titulo_finalizado">Tiempo finalizado · Escudo activo</string>
+    <string name="notif_texto_candado">Mantén el candado %1$d s para desbloquear</string>
+    <string name="notif_texto_esquinas">Toca la esquina 1 y luego la opuesta (2) para desbloquear</string>
+    <string name="notif_texto_finalizado">Reproducción pausada. Desbloquea normalmente para retomar el control.</string>
+    <string name="overlay_tiempo_terminado">Tiempo terminado</string>
+</resources>

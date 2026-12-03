@@ -1,0 +1,8 @@
+Touch Shield blocks accidental screen touches over YouTube or other media players, completely ad-free, open source, and without requesting Internet permission.
+
+Key features:
+- One-tap activation from Quick Settings.
+- Accident-proof unlock: single-finger long press (2–5 s) or opposite two-corner tap sequence.
+- Optional volume button lock and Vol+ / Vol- unlock shortcut via Accessibility.
+- Pocket / audio-only mode with pure OLED black overlay and minimum brightness.
+- Soft shutoff timer with 30-second gradual dimming and automatic media pause.

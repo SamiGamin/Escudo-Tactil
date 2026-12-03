@@ -37,6 +37,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.milliseconds
 
 class ServicioBloqueoTactil : Service() {
 
@@ -85,10 +86,10 @@ class ServicioBloqueoTactil : Service() {
     private fun iniciarEnPrimerPlano(config: ConfiguracionEscudo) {
         val canal = NotificationChannel(
             ID_CANAL,
-            "Escudo Táctil",
+            getString(R.string.canal_notif_nombre),
             NotificationManager.IMPORTANCE_LOW
         ).apply {
-            description = "Mantiene activo el bloqueo de pantalla sobre otras apps"
+            description = getString(R.string.canal_notif_desc)
         }
         gestorNotificaciones.createNotificationChannel(canal)
 
@@ -110,19 +111,19 @@ class ServicioBloqueoTactil : Service() {
         temporizador: EstadoTemporizador
     ): Notification {
         val titulo = when {
-            temporizador.finalizado -> "Tiempo finalizado · Escudo activo"
-            temporizador.textoFormateado() != null -> "Escudo activo · ${temporizador.textoFormateado()}"
-            config.modoSoloAudio -> "Escudo activo (Solo audio)"
-            else -> "Escudo táctil activo"
+            temporizador.finalizado -> getString(R.string.notif_titulo_finalizado)
+            temporizador.textoFormateado() != null -> getString(R.string.notif_titulo_temporizador)
+            config.modoSoloAudio -> getString(R.string.notif_titulo_solo_audio)
+            else -> getString(R.string.notif_titulo_activo)
         }
 
         val texto = when {
             temporizador.finalizado ->
-                "Reproducción pausada. Desbloquea normalmente para retomar el control."
+                getString(R.string.notif_texto_finalizado)
             config.metodoDesbloqueo == MetodoDesbloqueo.MANTENER_CANDADO ->
-                "Mantén el candado ${config.segundosDesbloqueo} s para desbloquear"
+                getString(R.string.notif_texto_candado)
             else ->
-                "Toca la esquina 1 y luego la opuesta (2) para desbloquear"
+                getString(R.string.notif_texto_esquinas)
         }
 
         return NotificationCompat.Builder(this, ID_CANAL)
@@ -211,7 +212,7 @@ class ServicioBloqueoTactil : Service() {
                     break
                 }
 
-                delay(INTERVALO_ACTUALIZACION_MS)
+                delay(INTERVALO_ACTUALIZACION_MS.milliseconds)
             }
         }
     }

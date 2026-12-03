@@ -11,6 +11,8 @@ import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 import androidx.annotation.RequiresApi
 import com.samidev.escudotactil.MainActivity
+import com.samidev.escudotactil.R
+
 class MosaicoBloqueoTile : TileService() {
 
 
@@ -65,7 +67,7 @@ class MosaicoBloqueoTile : TileService() {
     private fun actualizarTile(activo: Boolean) {
         qsTile?.apply {
             state = if (activo) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
-            subtitle = if (activo) "Bloqueado" else "Listo"
+            subtitle = if (activo) getString(R.string.tile_estado_bloqueado) else getString(R.string.tile_estado_listo)
             updateTile()
         }
     }

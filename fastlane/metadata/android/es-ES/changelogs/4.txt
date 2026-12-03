@@ -1,0 +1,3 @@
+- Soporte multilenguaje completo (Español e Inglés).
+- Diagnóstico inteligente y accesos directos para HyperOS/MIUI, One UI y ColorOS.
+- Compilación reproducible sin bloque de telemetría de dependencias para F-Droid / IzzyOnDroid.

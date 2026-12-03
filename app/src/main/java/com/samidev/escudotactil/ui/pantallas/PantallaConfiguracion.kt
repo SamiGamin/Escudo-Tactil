@@ -15,6 +15,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
@@ -22,10 +23,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.samidev.escudotactil.R
 import com.samidev.escudotactil.dominio.modelo.ConfiguracionEscudo
 import com.samidev.escudotactil.dominio.modelo.EsquinaCandado
 import com.samidev.escudotactil.dominio.modelo.MetodoDesbloqueo
+import com.samidev.escudotactil.ui.theme.CianNeon
 import com.samidev.escudotactil.ui.theme.SuperficieTarjeta
 import com.samidev.escudotactil.ui.theme.TextoSecundario
 import kotlin.math.roundToInt
@@ -53,7 +57,7 @@ fun PantallaConfiguracion(
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Text(
-            text = "Ajustes del escudo",
+            text = stringResource(R.string.ajustes_titulo),
             style = MaterialTheme.typography.headlineMedium,
             color = MaterialTheme.colorScheme.primary
         )
@@ -67,18 +71,22 @@ fun PantallaConfiguracion(
                 modifier = Modifier.padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text(text = "Método de desbloqueo", style = MaterialTheme.typography.titleSmall)
+                Text(text = stringResource(R.string.metodo_titulo), style = MaterialTheme.typography.titleSmall)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     MetodoDesbloqueo.entries.forEach { metodo ->
                         FilterChip(
                             selected = configuracion.metodoDesbloqueo == metodo,
                             onClick = { alCambiarMetodo(metodo) },
-                            label = { Text(metodo.etiqueta) }
+                            label = { Text(text = stringResource(metodo.etiquetaRes)) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = CianNeon.copy(alpha = 0.20f),
+                                selectedLabelColor = CianNeon
+                            )
                         )
                     }
                 }
                 Text(
-                    text = configuracion.metodoDesbloqueo.resumen,
+                    text = stringResource(R.string.metodo_candado_resumen),
                     style = MaterialTheme.typography.bodySmall,
                     color = TextoSecundario
                 )
@@ -93,11 +101,11 @@ fun PantallaConfiguracion(
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
-                        text = "Tiempo para desbloquear: ${configuracion.segundosDesbloqueo} segundos",
+                        text = stringResource(R.string.segundos_titulo),
                         style = MaterialTheme.typography.titleSmall
                     )
                     Text(
-                        text = "Duración de la pulsación continua sobre el candado.",
+                        text = stringResource(R.string.segundos_desc),
                         style = MaterialTheme.typography.bodySmall,
                         color = TextoSecundario
                     )
@@ -122,9 +130,9 @@ fun PantallaConfiguracion(
             ) {
                 Text(
                     text = if (configuracion.metodoDesbloqueo == MetodoDesbloqueo.DOS_ESQUINAS) {
-                        "Esquina inicial (Paso 1)"
+                        stringResource(R.string.esquina_titulo_paso1)
                     } else {
-                        "Posición del candado"
+                        stringResource(R.string.esquina_titulo_candado)
                     },
                     style = MaterialTheme.typography.titleSmall
                 )
@@ -136,7 +144,11 @@ fun PantallaConfiguracion(
                         FilterChip(
                             selected = configuracion.esquinaCandado == esquina,
                             onClick = { alCambiarEsquina(esquina) },
-                            label = { Text(esquina.etiqueta) }
+                            label = { Text(text = stringResource(esquina.etiquetaRes)) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = CianNeon.copy(alpha = 0.20f),
+                                selectedLabelColor = CianNeon
+                            )
                         )
                     }
                 }
@@ -144,11 +156,11 @@ fun PantallaConfiguracion(
         }
 
         TarjetaSwitch(
-            titulo = "Bloquear botones de volumen",
+            titulo = stringResource(R.string.switch_vol_titulo),
             descripcion = if (tieneAccesibilidad) {
-                "Anula Vol+ y Vol- mientras el escudo está activo."
+                stringResource(R.string.switch_vol_desc_ok)
             } else {
-                "Activa primero Accesibilidad (Opcional) en la pestaña Inicio."
+                stringResource(R.string.switch_vol_desc_req)
             },
             activado = configuracion.bloquearBotonesVolumen,
             habilitado = tieneAccesibilidad,
@@ -156,11 +168,11 @@ fun PantallaConfiguracion(
         )
 
         TarjetaSwitch(
-            titulo = "Desbloquear con Vol+ y Vol-",
+            titulo = stringResource(R.string.switch_combo_titulo),
             descripcion = if (tieneAccesibilidad) {
-                "Mantén ambos botones físicos 1,5 s para quitar el escudo."
+                stringResource(R.string.switch_combo_desc_ok)
             } else {
-                "Requiere activar Accesibilidad (Opcional) en Inicio."
+                stringResource(R.string.switch_combo_desc_req)
             },
             activado = configuracion.desbloqueoComboVolumen,
             habilitado = tieneAccesibilidad,
@@ -168,39 +180,39 @@ fun PantallaConfiguracion(
         )
 
         TarjetaSwitch(
-            titulo = "Modo bolsillo / solo audio",
-            descripcion = "Oscurece la pantalla en negro OLED y reduce el brillo al mínimo.",
+            titulo = stringResource(R.string.switch_audio_titulo),
+            descripcion = stringResource(R.string.switch_audio_desc),
             activado = configuracion.modoSoloAudio,
             habilitado = true,
             alCambiar = alCambiarModoSoloAudio
         )
 
         TarjetaSwitch(
-            titulo = "Mantener pantalla encendida",
-            descripcion = "Evita que el teléfono se suspenda mientras el escudo está activo.",
+            titulo = stringResource(R.string.switch_pantalla_titulo),
+            descripcion = stringResource(R.string.switch_pantalla_desc),
             activado = configuracion.mantenerPantallaEncendida,
             habilitado = true,
             alCambiar = alCambiarPantallaEncendida
         )
 
         TarjetaSwitch(
-            titulo = "Vibración al desbloquear",
-            descripcion = "Confirmación háptica suave al completar el gesto.",
+            titulo = stringResource(R.string.switch_vibracion_titulo),
+            descripcion = stringResource(R.string.switch_vibracion_desc),
             activado = configuracion.vibrarAlDesbloquear,
             habilitado = true,
             alCambiar = alCambiarVibracion
         )
         TarjetaSwitch(
-            titulo = "Atenuación progresiva (30 s)",
-            descripcion = "Oscurece gradualmente la pantalla en los últimos 30 segundos del temporizador.",
+            titulo = stringResource(R.string.switch_atenuacion_titulo),
+            descripcion = stringResource(R.string.switch_atenuacion_desc),
             activado = configuracion.atenuacionProgresiva,
             habilitado = true,
             alCambiar = alCambiarAtenuacion
         )
 
         TarjetaSwitch(
-            titulo = "Pausar audio al terminar",
-            descripcion = "Detiene YouTube u otros reproductores automáticamente al llegar a 00:00.",
+            titulo = stringResource(R.string.switch_pausa_titulo),
+            descripcion = stringResource(R.string.switch_pausa_desc),
             activado = configuracion.pausarAudioAlTerminar,
             habilitado = true,
             alCambiar = alCambiarPausarAudio

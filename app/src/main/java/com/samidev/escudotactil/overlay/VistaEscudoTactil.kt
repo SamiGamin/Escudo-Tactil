@@ -12,6 +12,7 @@ import android.graphics.RectF
 import android.view.MotionEvent
 import android.view.View
 import android.view.animation.LinearInterpolator
+import com.samidev.escudotactil.R
 import com.samidev.escudotactil.dominio.modelo.ConfiguracionEscudo
 import com.samidev.escudotactil.dominio.modelo.EsquinaCandado
 import com.samidev.escudotactil.dominio.modelo.MetodoDesbloqueo
@@ -279,7 +280,7 @@ class VistaEscudoTactil(
         if (!indicadorVisible) return
 
         if (tiempoFinalizado) {
-            canvas.drawText("Tiempo terminado", width / 2f, height / 2f, pinturaAvisoFinal)
+            canvas.drawText(context.getString(R.string.overlay_tiempo_terminado), width / 2f, height / 2f, pinturaAvisoFinal)
         }
 
         val (cx1, cy1) = coordenadasDe(configuracion.esquinaCandado)

@@ -1,5 +1,6 @@
 package com.samidev.escudotactil.ui
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
@@ -19,16 +20,21 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.samidev.escudotactil.R
 import com.samidev.escudotactil.ui.pantallas.PantallaConfiguracion
 import com.samidev.escudotactil.ui.pantallas.PantallaInicio
 import com.samidev.escudotactil.ui.viewmodel.EscudoViewModel
 
-private enum class PestanaApp(val etiqueta: String, val icono: ImageVector) {
-    INICIO("Inicio", Icons.Default.Home),
-    AJUSTES("Ajustes", Icons.Default.Settings)
+private enum class PestanaApp(
+    @StringRes val etiquetaRes: Int,
+    val icono: ImageVector
+) {
+    INICIO(R.string.nav_inicio, Icons.Default.Home),
+    AJUSTES(R.string.nav_ajustes, Icons.Default.Settings)
 }
 
 @Composable
@@ -52,11 +58,12 @@ fun ContenedorPrincipal(viewModel: EscudoViewModel) {
         bottomBar = {
             NavigationBar {
                 PestanaApp.entries.forEach { pestana ->
+                    val etiqueta = stringResource(pestana.etiquetaRes)
                     NavigationBarItem(
                         selected = pestanaActual == pestana,
                         onClick = { pestanaActual = pestana },
-                        icon = { Icon(pestana.icono, contentDescription = pestana.etiqueta) },
-                        label = { Text(pestana.etiqueta) }
+                        icon = { Icon(pestana.icono, contentDescription = etiqueta) },
+                        label = { Text(etiqueta) }
                     )
                 }
             }

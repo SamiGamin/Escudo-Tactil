@@ -1,4 +1,102 @@
 <resources>
-    <string name="app_name">Escudo Tactil</string>
-    <string name="descripcion_accesibilidad_escudo">Permite bloquear los botones físicos de volumen y desbloquear manteniendo Vol+ y Vol- mientras el escudo está activo. No lee el contenido de tu pantalla.</string>
+    <string name="app_name">Touch Shield</string>
+    <string name="tile_etiqueta">Touch Shield</string>
+    <string name="tile_estado_bloqueado">Locked</string>
+    <string name="tile_estado_listo">Ready</string>
+    <string name="accesibilidad_etiqueta">Touch Shield (Volume)</string>
+    <string name="descripcion_accesibilidad_escudo">Allows blocking physical volume buttons and unlocking by holding Vol+ and Vol- while the shield is active. Does not read screen content.</string>
+
+    <!-- Navigation -->
+    <string name="nav_inicio">Home</string>
+    <string name="nav_ajustes">Settings</string>
+
+    <!-- Home Screen -->
+    <string name="estado_escudo_activo">SHIELD ACTIVE</string>
+    <string name="estado_escudo_espera">SHIELD STANDBY</string>
+    <string name="desc_escudo_activo_candado">Touches are blocked. Hold the lock icon for %1$d s to unlock.</string>
+    <string name="desc_escudo_activo_esquinas">Touches are blocked. Tap corner 1 then the opposite corner (2) to unlock.</string>
+    <string name="desc_escudo_espera">Ready to activate from here or from the Quick Settings tile.</string>
+    <string name="btn_activar_escudo">Activate shield now</string>
+    <string name="btn_desactivar_escudo">Deactivate shield</string>
+
+    <!-- Timer -->
+    <string name="temp_titulo">Soft shutoff timer</string>
+    <string name="temp_desc">Gradually dims the screen at the end and pauses video automatically.</string>
+    <string name="temp_restante">Soft shutoff in: %1$s</string>
+    <string name="temp_finalizado">Timer finished · Playback paused</string>
+    <string name="temp_sin_limite">No limit</string>
+    <string name="temp_5_min">5 min</string>
+    <string name="temp_10_min">10 min</string>
+    <string name="temp_15_min">15 min</string>
+    <string name="temp_30_min">30 min</string>
+
+    <!-- Permissions -->
+    <string name="permisos_titulo">System permissions</string>
+    <string name="permiso_overlay_titulo">Display over other apps</string>
+    <string name="permiso_overlay_desc">Required to block touches over YouTube or other players</string>
+    <string name="permiso_overlay_accion">Enable</string>
+    <string name="permiso_notif_titulo">Service notifications</string>
+    <string name="permiso_notif_desc">Keeps the foreground touch shield stable</string>
+    <string name="permiso_notif_accion">Allow</string>
+    <string name="permiso_bateria_titulo">Unrestricted battery</string>
+    <string name="permiso_bateria_desc">Prevents the system from killing the shield in the background</string>
+    <string name="permiso_bateria_accion">Adjust</string>
+    <string name="permiso_accesibilidad_titulo">Accessibility (Optional)</string>
+    <string name="permiso_accesibilidad_desc">Blocks volume buttons and enables Vol+ / Vol- unlock</string>
+    <string name="permiso_accesibilidad_accion">Setup</string>
+    <string name="tip_mosaico">Tip: add the \'%1$s\' tile to Quick Settings to lock the screen without leaving your video.</string>
+
+    <!-- OEM Diagnostics -->
+    <string name="oem_titulo">Optimization for %1$s</string>
+    <string name="oem_miui_desc">Enable \"Display pop-up windows while running in the background\" and \"Autostart\" so Quick Settings activation is never blocked.</string>
+    <string name="oem_samsung_desc">Open App info → Battery and select \"Unrestricted\" to avoid background termination.</string>
+    <string name="oem_coloros_desc">Enable \"Allow background activity\" and \"Auto-launch\" inside app settings.</string>
+    <string name="oem_generico_desc">If installed via APK and Accessibility appears grayed out, open App info → menu (⋮) → \"Allow restricted settings\".</string>
+    <string name="oem_btn_permisos_fabricante">Manufacturer settings</string>
+    <string name="oem_btn_info_app">App info</string>
+
+    <!-- Settings -->
+    <string name="ajustes_titulo">Shield settings</string>
+    <string name="metodo_titulo">Unlock method</string>
+    <string name="metodo_candado">Hold lock</string>
+    <string name="metodo_candado_resumen">Continuous single-finger press on the lock button.</string>
+    <string name="metodo_esquinas">Two corners</string>
+    <string name="metodo_esquinas_resumen">Tap the primary corner then the opposite one within 2 s.</string>
+    <string name="segundos_titulo">Hold duration: %1$d seconds</string>
+    <string name="segundos_desc">How long to hold the lock icon to unlock.</string>
+    <string name="esquina_titulo_candado">Lock position</string>
+    <string name="esquina_titulo_paso1">Starting corner (Step 1)</string>
+    <string name="esquina_sup_der">Top Right</string>
+    <string name="esquina_sup_izq">Top Left</string>
+    <string name="esquina_inf_der">Bottom Right</string>
+    <string name="esquina_inf_izq">Bottom Left</string>
+
+    <string name="switch_vol_titulo">Block volume buttons</string>
+    <string name="switch_vol_desc_ok">Disables Vol+ and Vol- while the shield is active.</string>
+    <string name="switch_vol_desc_req">Enable Accessibility (Optional) on the Home tab first.</string>
+    <string name="switch_combo_titulo">Unlock with Vol+ &amp; Vol-</string>
+    <string name="switch_combo_desc_ok">Hold both physical volume buttons for 1.5 s to unlock.</string>
+    <string name="switch_combo_desc_req">Requires Accessibility (Optional) on the Home tab.</string>
+    <string name="switch_audio_titulo">Pocket / Audio-only mode</string>
+    <string name="switch_audio_desc">Covers the screen in pure OLED black and dims brightness to minimum.</string>
+    <string name="switch_pantalla_titulo">Keep screen awake</string>
+    <string name="switch_pantalla_desc">Prevents screen sleep while the shield is active.</string>
+    <string name="switch_vibracion_titulo">Vibrate on unlock</string>
+    <string name="switch_vibracion_desc">Subtle haptic confirmation when unlocking completes.</string>
+    <string name="switch_atenuacion_titulo">Gradual dimming (30 s)</string>
+    <string name="switch_atenuacion_desc">Smoothly darkens the screen during the last 30 seconds of the timer.</string>
+    <string name="switch_pausa_titulo">Pause audio when finished</string>
+    <string name="switch_pausa_desc">Automatically pauses YouTube or other media players at 00:00.</string>
+
+    <!-- Service & Overlay -->
+    <string name="canal_notif_nombre">Touch Shield</string>
+    <string name="canal_notif_desc">Keeps the touch shield active over other apps</string>
+    <string name="notif_titulo_activo">Touch shield active</string>
+    <string name="notif_titulo_solo_audio">Shield active (Audio-only)</string>
+    <string name="notif_titulo_temporizador">Shield active · %1$s</string>
+    <string name="notif_titulo_finalizado">Time\'s up · Shield active</string>
+    <string name="notif_texto_candado">Hold the lock for %1$d s to unlock</string>
+    <string name="notif_texto_esquinas">Tap corner 1 then the opposite corner (2) to unlock</string>
+    <string name="notif_texto_finalizado">Playback paused. Unlock normally to regain control.</string>
+    <string name="overlay_tiempo_terminado">Time\'s up</string>
 </resources>

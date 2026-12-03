@@ -1,10 +1,13 @@
 package com.samidev.escudotactil.dominio.modelo
 
-enum class EsquinaCandado(val etiqueta: String) {
-    SUPERIOR_DERECHA("Arriba Der."),
-    SUPERIOR_IZQUIERDA("Arriba Izq."),
-    INFERIOR_DERECHA("Abajo Der."),
-    INFERIOR_IZQUIERDA("Abajo Izq.");
+import androidx.annotation.StringRes
+import com.samidev.escudotactil.R
+
+enum class EsquinaCandado(@StringRes val etiquetaRes: Int) {
+    SUPERIOR_DERECHA(R.string.esquina_sup_der),
+    SUPERIOR_IZQUIERDA(R.string.esquina_sup_izq),
+    INFERIOR_DERECHA(R.string.esquina_inf_der),
+    INFERIOR_IZQUIERDA(R.string.esquina_inf_izq);
 
     fun opuesta(): EsquinaCandado = when (this) {
         SUPERIOR_DERECHA -> INFERIOR_IZQUIERDA
@@ -13,22 +16,23 @@ enum class EsquinaCandado(val etiqueta: String) {
         INFERIOR_IZQUIERDA -> SUPERIOR_DERECHA
     }
 }
-enum class MetodoDesbloqueo(val etiqueta: String, val resumen: String) {
-    MANTENER_CANDADO(
-        etiqueta = "Mantener candado",
-        resumen = "Pulsación continua de un solo dedo sobre el candado."
-    ),
-    DOS_ESQUINAS(
-        etiqueta = "Dos esquinas",
-        resumen = "Toca la esquina principal y luego la opuesta en menos de 2 s."
-    )
+enum class MetodoDesbloqueo(
+    @StringRes val etiquetaRes: Int,
+    @StringRes val resumenRes: Int
+) {
+    MANTENER_CANDADO(R.string.metodo_candado, R.string.metodo_candado_resumen),
+    DOS_ESQUINAS(R.string.metodo_esquinas, R.string.metodo_esquinas_resumen)
 }
-enum class PerfilTemporizador(val minutos: Int, val etiqueta: String) {
-    SIN_LIMITE(0, "Sin límite"),
-    CINCO_MIN(5, "5 min"),
-    DIEZ_MIN(10, "10 min"),
-    QUINCE_MIN(15, "15 min"),
-    TREINTA_MIN(30, "30 min")
+
+enum class PerfilTemporizador(
+    val minutos: Int,
+    @StringRes val etiquetaRes: Int
+) {
+    SIN_LIMITE(0, R.string.temp_sin_limite),
+    CINCO_MIN(5, R.string.temp_5_min),
+    DIEZ_MIN(10, R.string.temp_10_min),
+    QUINCE_MIN(15, R.string.temp_15_min),
+    TREINTA_MIN(30, R.string.temp_30_min)
 }
 
 data class ConfiguracionEscudo(

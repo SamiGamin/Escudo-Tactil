@@ -20,19 +20,26 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
+import com.samidev.escudotactil.R
 import com.samidev.escudotactil.dominio.modelo.PerfilTemporizador
 import com.samidev.escudotactil.ui.componentes.FilaPermiso
+import com.samidev.escudotactil.ui.componentes.TarjetaDiagnosticoOem
 import com.samidev.escudotactil.ui.componentes.TarjetaEstadoEscudo
 import com.samidev.escudotactil.ui.estado.EstadoUiEscudo
+import com.samidev.escudotactil.ui.theme.CianNeon
 import com.samidev.escudotactil.ui.theme.SuperficieTarjeta
 import com.samidev.escudotactil.ui.theme.TextoSecundario
+import com.samidev.escudotactil.util.DiagnosticoOem
 
 
 @Composable
@@ -45,6 +52,7 @@ fun PantallaInicio(
 ) {
     val contexto = LocalContext.current
     val textoRestante = estado.temporizador.textoFormateado()
+    val capaOem = remember { DiagnosticoOem.detectarCapa() }
 
     val lanzadorNotificaciones = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -60,7 +68,7 @@ fun PantallaInicio(
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Text(
-            text = "Escudo Táctil",
+            text = stringResource(R.string.tile_etiqueta),
             style = MaterialTheme.typography.headlineMedium,
             color = MaterialTheme.colorScheme.primary
         )
@@ -74,14 +82,19 @@ fun PantallaInicio(
         if (estado.escudoActivo && textoRestante != null) {
             Text(
                 text = if (estado.temporizador.finalizado) {
-                    "Temporizador finalizado · Reproducción pausada"
+                    stringResource(R.string.temp_finalizado)
                 } else {
-                    "Cierre suave en: $textoRestante"
+                    stringResource(R.string.temp_restante)
                 },
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.primary
             )
         }
+        TarjetaDiagnosticoOem(
+            capa = capaOem,
+            alAbrirFabricante = { DiagnosticoOem.abrirAjustesFabricante(contexto, capaOem) },
+            alAbrirInfoApp = { DiagnosticoOem.abrirInfoAplicacion(contexto) }
+        )
 
         Card(
             modifier = Modifier.fillMaxWidth(),
@@ -93,11 +106,11 @@ fun PantallaInicio(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text(
-                    text = "Temporizador de cierre suave",
+                    text = stringResource(R.string.temp_titulo),
                     style = MaterialTheme.typography.titleSmall
                 )
                 Text(
-                    text = "Atenúa la pantalla al final y pausa el video automáticamente.",
+                    text = stringResource(R.string.temp_desc),
                     style = MaterialTheme.typography.bodySmall,
                     color = TextoSecundario
                 )
@@ -109,7 +122,11 @@ fun PantallaInicio(
                         FilterChip(
                             selected = estado.configuracion.perfilTemporizador == perfil,
                             onClick = { alCambiarTemporizador(perfil) },
-                            label = { Text(perfil.etiqueta) }
+                            label = { Text(text = stringResource(perfil.etiquetaRes)) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = CianNeon.copy(alpha = 0.20f),
+                                selectedLabelColor = CianNeon
+                            )
                         )
                     }
                 }
@@ -119,15 +136,15 @@ fun PantallaInicio(
         Spacer(Modifier.height(4.dp))
 
         Text(
-            text = "Permisos del sistema",
+            text = stringResource(R.string.permisos_titulo),
             style = MaterialTheme.typography.titleMedium
         )
 
         FilaPermiso(
-            titulo = "Superposición sobre apps",
-            descripcion = "Obligatorio para bloquear toques sobre YouTube",
+            titulo = stringResource(R.string.permiso_overlay_titulo),
+            descripcion = stringResource(R.string.permiso_overlay_desc),
             concedido = estado.permisos.tieneOverlay,
-            textoAccion = "Activar",
+            textoAccion = stringResource(R.string.permiso_overlay_accion),
             alSolicitar = {
                 val intent = Intent(
                     Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
@@ -139,10 +156,10 @@ fun PantallaInicio(
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             FilaPermiso(
-                titulo = "Notificaciones del servicio",
-                descripcion = "Mantiene estable el bloqueo en primer plano",
+                titulo = stringResource(R.string.permiso_notif_titulo),
+                descripcion = stringResource(R.string.permiso_notif_desc),
                 concedido = estado.permisos.tieneNotificaciones,
-                textoAccion = "Permitir",
+                textoAccion = stringResource(R.string.permiso_notif_accion),
                 alSolicitar = {
                     lanzadorNotificaciones.launch(Manifest.permission.POST_NOTIFICATIONS)
                 }
@@ -150,10 +167,10 @@ fun PantallaInicio(
         }
 
         FilaPermiso(
-            titulo = "Batería sin restricciones",
-            descripcion = "Evita que el sistema cierre el escudo en segundo plano",
+            titulo = stringResource(R.string.permiso_bateria_titulo),
+            descripcion = stringResource(R.string.permiso_bateria_desc),
             concedido = estado.permisos.bateriaSinRestricciones,
-            textoAccion = "Ajustar",
+            textoAccion = stringResource(R.string.permiso_bateria_accion),
             alSolicitar = {
                 contexto.startActivity(
                     Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
@@ -161,10 +178,10 @@ fun PantallaInicio(
             }
         )
         FilaPermiso(
-            titulo = "Accesibilidad (Opcional)",
-            descripcion = "Bloquea botones de volumen y habilita desbloqueo Vol+ / Vol-",
+            titulo = stringResource(R.string.permiso_accesibilidad_titulo),
+            descripcion = stringResource(R.string.permiso_accesibilidad_desc),
             concedido = estado.permisos.tieneAccesibilidad,
-            textoAccion = "Configurar",
+            textoAccion = stringResource(R.string.permiso_accesibilidad_accion),
             alSolicitar = {
                 contexto.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
             }
@@ -173,7 +190,7 @@ fun PantallaInicio(
         Spacer(Modifier.height(4.dp))
 
         Text(
-            text = "Tip: agrega el mosaico 'Escudo Táctil' en tus Ajustes Rápidos para blindar la pantalla sin salir del video.",
+            text = stringResource(R.string.tip_mosaico),
             style = MaterialTheme.typography.bodySmall,
             color = TextoSecundario
         )
