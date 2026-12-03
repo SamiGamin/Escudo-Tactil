@@ -37,6 +37,10 @@ android {
     }
     buildTypes {
         release {
+            val configFirma = signingConfigs.getByName("release")
+            if (configFirma.storeFile?.exists() == true) {
+                signingConfig = configFirma
+            }
             optimization {
                 enable = true
                 packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")

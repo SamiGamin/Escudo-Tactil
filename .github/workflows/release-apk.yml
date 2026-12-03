@@ -43,6 +43,23 @@ jobs:
           fi
           printf '%s' "$KEYSTORE_BASE64" | tr -d '\r\n' | base64 --decode > app/release.jks
 
+      - name: Preparar APK con nombre y SHA-256
+        run: |
+          VERSION="${GITHUB_REF_NAME:-manual}"
+          ORIGEN=$(find app/build/outputs/apk/release -maxdepth 1 -name "*.apk" ! -name "*-unsigned.apk" | head -n 1)
+
+          if [ -z "$ORIGEN" ]; then
+            echo "Error: el APK salió sin firmar (*-unsigned.apk). Revisa signingConfig en app/build.gradle.kts y los Secrets."
+            exit 1
+          fi
+
+          DESTINO="EscudoTactil-${VERSION}.apk"
+          cp "$ORIGEN" "$DESTINO"
+          sha256sum "$DESTINO" > "${DESTINO}.sha256"
+
+          echo "APK_NAME=$DESTINO" >> "$GITHUB_ENV"
+          echo "SHA_NAME=${DESTINO}.sha256" >> "$GITHUB_ENV"
+
       - name: Compilar APK Release firmado
         env:
           KEYSTORE_FILE: release.jks
