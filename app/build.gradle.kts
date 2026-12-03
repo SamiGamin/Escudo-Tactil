@@ -14,8 +14,8 @@ android {
         applicationId = "com.samidev.escudotactil"
         minSdk = 29
         targetSdk = 37
-        versionCode = 5
-        versionName = "1.4.0"
+        versionCode = 4
+        versionName = "1.3.2"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -37,13 +37,11 @@ android {
     }
     buildTypes {
         release {
+            isMinifyEnabled = false
+            isShrinkResources = false
             val configFirma = signingConfigs.getByName("release")
             if (configFirma.storeFile?.exists() == true) {
                 signingConfig = configFirma
-            }
-            optimization {
-                enable = true
-                packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
             }
         }
         debug {
