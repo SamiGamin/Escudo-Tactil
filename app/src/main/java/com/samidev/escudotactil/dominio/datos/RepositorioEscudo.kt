@@ -5,6 +5,7 @@ import androidx.core.content.edit
 import com.samidev.escudotactil.dominio.modelo.ConfiguracionEscudo
 import com.samidev.escudotactil.dominio.modelo.EsquinaCandado
 import com.samidev.escudotactil.dominio.modelo.MetodoDesbloqueo
+import com.samidev.escudotactil.dominio.modelo.PerfilTemporizador
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -29,6 +30,10 @@ class RepositorioEscudo(context: Context) {
         val esquina = runCatching { EsquinaCandado.valueOf(nombreEsquina.orEmpty()) }
             .getOrDefault(EsquinaCandado.SUPERIOR_DERECHA)
 
+        val nombreTemporizador = prefs.getString(CLAVE_TEMPORIZADOR, PerfilTemporizador.SIN_LIMITE.name)
+        val perfilTemporizador = runCatching { PerfilTemporizador.valueOf(nombreTemporizador.orEmpty()) }
+            .getOrDefault(PerfilTemporizador.SIN_LIMITE)
+
 
         return ConfiguracionEscudo(
             metodoDesbloqueo = metodo,
@@ -38,7 +43,10 @@ class RepositorioEscudo(context: Context) {
             modoSoloAudio = prefs.getBoolean(CLAVE_MODO_SOLO_AUDIO, false),
             bloquearBotonesVolumen = prefs.getBoolean(CLAVE_BLOQUEAR_VOLUMEN, false),
             desbloqueoComboVolumen = prefs.getBoolean(CLAVE_COMBO_VOLUMEN, false),
-            vibrarAlDesbloquear = prefs.getBoolean(CLAVE_VIBRAR_DESBLOQUEO, true)
+            vibrarAlDesbloquear = prefs.getBoolean(CLAVE_VIBRAR_DESBLOQUEO, true),
+            perfilTemporizador = perfilTemporizador,
+            atenuacionProgresiva = prefs.getBoolean(CLAVE_ATENUACION_PROGRESIVA, true),
+            pausarAudioAlTerminar = prefs.getBoolean(CLAVE_PAUSAR_AUDIO, true)
         )
     }
 
@@ -82,6 +90,20 @@ class RepositorioEscudo(context: Context) {
         prefs.edit { putBoolean(CLAVE_VIBRAR_DESBLOQUEO, activa) }
         _configuracion.value = _configuracion.value.copy(vibrarAlDesbloquear = activa)
     }
+    fun actualizarTemporizador(perfil: PerfilTemporizador) {
+        prefs.edit { putString(CLAVE_TEMPORIZADOR, perfil.name) }
+        _configuracion.value = _configuracion.value.copy(perfilTemporizador = perfil)
+    }
+
+    fun actualizarAtenuacionProgresiva(activa: Boolean) {
+        prefs.edit { putBoolean(CLAVE_ATENUACION_PROGRESIVA, activa) }
+        _configuracion.value = _configuracion.value.copy(atenuacionProgresiva = activa)
+    }
+
+    fun actualizarPausarAudio(activo: Boolean) {
+        prefs.edit { putBoolean(CLAVE_PAUSAR_AUDIO, activo) }
+        _configuracion.value = _configuracion.value.copy(pausarAudioAlTerminar = activo)
+    }
 
     companion object {
         private const val CLAVE_METODO = "metodo_desbloqueo"
@@ -92,5 +114,8 @@ class RepositorioEscudo(context: Context) {
         private const val CLAVE_BLOQUEAR_VOLUMEN = "bloquear_botones_volumen"
         private const val CLAVE_COMBO_VOLUMEN = "desbloqueo_combo_volumen"
         private const val CLAVE_VIBRAR_DESBLOQUEO = "vibrar_al_desbloquear"
+        private const val CLAVE_TEMPORIZADOR = "perfil_temporizador"
+        private const val CLAVE_ATENUACION_PROGRESIVA = "atenuacion_progresiva"
+        private const val CLAVE_PAUSAR_AUDIO = "pausar_audio_al_terminar"
     }
 }

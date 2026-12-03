@@ -17,20 +17,20 @@ Plan de evolución pública del proyecto. Las prioridades pueden ajustarse segú
 
 ## v1.1.0 — Blindaje físico y gestos avanzados
 
-- [ ] **Servicio de Accesibilidad opcional (`AccessibilityService`):** Bloqueo de botones físicos de volumen (`Vol+` / `Vol-`) para evitar cambios bruscos de sonido o silencio accidental.
-- [ ] **Métodos de desbloqueo alternativos:**
+- [x] **Servicio de Accesibilidad opcional (`AccessibilityService`):** Bloqueo de botones físicos de volumen (`Vol+` / `Vol-`) para evitar cambios bruscos de sonido o silencio accidental.
+- [x] **Métodos de desbloqueo alternativos:**
   - Secuencia de dos esquinas opuestas en menos de 2 segundos.
   - Combinación física opcional (`Vol+` y `Vol-` simultáneos).
-- [ ] **Modo bolsillo / solo audio:** Capa negra sólida con brillo mínimo para escuchar música o cuentos sin toques ni consumo de pantalla OLED.
-- [ ] **Retroalimentación háptica suave** al completar el desbloqueo.
+- [x] **Modo bolsillo / solo audio:** Capa negra sólida con brillo mínimo para escuchar música o cuentos sin toques ni consumo de pantalla OLED.
+- [x] **Retroalimentación háptica suave** al completar el desbloqueo.
 
 ---
 
 ## v1.2.0 — Gestión de tiempo saludable
 
-- [ ] **Temporizador de cierre suave:** Perfiles rápidos (5, 10, 15 o 30 min) configurables antes de activar el escudo.
-- [ ] **Atenuación progresiva:** Oscurecimiento gradual en los últimos 30 segundos antes de finalizar el tiempo.
-- [ ] **Pausa automática de reproducción:** Solicitud temporal de foco de audio (`AudioManager`) al terminar el temporizador para pausar YouTube u otros reproductores de forma limpia.
+- [x] **Temporizador de cierre suave:** Perfiles rápidos (5, 10, 15 o 30 min) configurables antes de activar el escudo.
+- [x] **Atenuación progresiva:** Oscurecimiento gradual en los últimos 30 segundos antes de finalizar el tiempo.
+- [x] **Pausa automática de reproducción:** Solicitud temporal de foco de audio (`AudioManager`) al terminar el temporizador para pausar YouTube u otros reproductores de forma limpia.
 
 ---
 

@@ -8,12 +8,18 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -21,9 +27,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
+import com.samidev.escudotactil.dominio.modelo.PerfilTemporizador
 import com.samidev.escudotactil.ui.componentes.FilaPermiso
 import com.samidev.escudotactil.ui.componentes.TarjetaEstadoEscudo
 import com.samidev.escudotactil.ui.estado.EstadoUiEscudo
+import com.samidev.escudotactil.ui.theme.SuperficieTarjeta
 import com.samidev.escudotactil.ui.theme.TextoSecundario
 
 
@@ -32,9 +40,11 @@ fun PantallaInicio(
     estado: EstadoUiEscudo,
     alAlternarEscudo: () -> Unit,
     alRefrescarPermisos: () -> Unit,
+    alCambiarTemporizador: (PerfilTemporizador) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val contexto = LocalContext.current
+    val textoRestante = estado.temporizador.textoFormateado()
 
     val lanzadorNotificaciones = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -61,6 +71,50 @@ fun PantallaInicio(
             segundosDesbloqueo = estado.configuracion.segundosDesbloqueo,
             alAlternar = alAlternarEscudo
         )
+        if (estado.escudoActivo && textoRestante != null) {
+            Text(
+                text = if (estado.temporizador.finalizado) {
+                    "Temporizador finalizado · Reproducción pausada"
+                } else {
+                    "Cierre suave en: $textoRestante"
+                },
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary
+            )
+        }
+
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(containerColor = SuperficieTarjeta)
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text(
+                    text = "Temporizador de cierre suave",
+                    style = MaterialTheme.typography.titleSmall
+                )
+                Text(
+                    text = "Atenúa la pantalla al final y pausa el video automáticamente.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = TextoSecundario
+                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    PerfilTemporizador.entries.forEach { perfil ->
+                        FilterChip(
+                            selected = estado.configuracion.perfilTemporizador == perfil,
+                            onClick = { alCambiarTemporizador(perfil) },
+                            label = { Text(perfil.etiqueta) }
+                        )
+                    }
+                }
+            }
+        }
 
         Spacer(Modifier.height(4.dp))
 

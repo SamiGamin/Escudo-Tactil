@@ -41,6 +41,8 @@ fun PantallaConfiguracion(
     alCambiarBloquearVolumen: (Boolean) -> Unit,
     alCambiarComboVolumen: (Boolean) -> Unit,
     alCambiarVibracion: (Boolean) -> Unit,
+    alCambiarAtenuacion: (Boolean) -> Unit,
+    alCambiarPausarAudio: (Boolean) -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -187,6 +189,21 @@ fun PantallaConfiguracion(
             activado = configuracion.vibrarAlDesbloquear,
             habilitado = true,
             alCambiar = alCambiarVibracion
+        )
+        TarjetaSwitch(
+            titulo = "Atenuación progresiva (30 s)",
+            descripcion = "Oscurece gradualmente la pantalla en los últimos 30 segundos del temporizador.",
+            activado = configuracion.atenuacionProgresiva,
+            habilitado = true,
+            alCambiar = alCambiarAtenuacion
+        )
+
+        TarjetaSwitch(
+            titulo = "Pausar audio al terminar",
+            descripcion = "Detiene YouTube u otros reproductores automáticamente al llegar a 00:00.",
+            activado = configuracion.pausarAudioAlTerminar,
+            habilitado = true,
+            alCambiar = alCambiarPausarAudio
         )
 
         Spacer(Modifier.height(12.dp))

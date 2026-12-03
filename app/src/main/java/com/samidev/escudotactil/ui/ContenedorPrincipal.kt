@@ -67,6 +67,7 @@ fun ContenedorPrincipal(viewModel: EscudoViewModel) {
                 estado = estadoUi,
                 alAlternarEscudo = { viewModel.alternarEscudo(contexto) },
                 alRefrescarPermisos = { viewModel.refrescarPermisos(contexto) },
+                alCambiarTemporizador = viewModel::cambiarTemporizador,
                 modifier = Modifier.padding(paddingInterno)
             )
 
@@ -81,7 +82,9 @@ fun ContenedorPrincipal(viewModel: EscudoViewModel) {
                 alCambiarBloquearVolumen = viewModel::cambiarBloquearVolumen,
                 alCambiarComboVolumen = viewModel::cambiarComboVolumen,
                 alCambiarVibracion = viewModel::cambiarVibracion,
-                modifier = Modifier.padding(paddingInterno)
+                alCambiarAtenuacion = viewModel::cambiarAtenuacionProgresiva,
+                alCambiarPausarAudio = viewModel::cambiarPausarAudio,
+                modifier = Modifier.padding(paddingInterno),
             )
         }
     }

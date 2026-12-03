@@ -10,6 +10,7 @@ import android.content.pm.ServiceInfo
 import android.graphics.PixelFormat
 import android.os.Build
 import android.os.IBinder
+import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
@@ -20,29 +21,37 @@ import androidx.core.content.ContextCompat
 import com.samidev.escudotactil.AplicacionEscudo
 import com.samidev.escudotactil.R
 import com.samidev.escudotactil.dominio.modelo.ConfiguracionEscudo
+import com.samidev.escudotactil.dominio.modelo.EstadoTemporizador
 import com.samidev.escudotactil.dominio.modelo.MetodoDesbloqueo
+import com.samidev.escudotactil.dominio.modelo.PerfilTemporizador
 import com.samidev.escudotactil.overlay.VistaEscudoTactil
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 class ServicioBloqueoTactil : Service() {
 
     private lateinit var gestorVentanas: WindowManager
     private lateinit var gestorNotificaciones: NotificationManager
+    private lateinit var controladorAudio: ControladorPausaAudio
 
     private val alcanceServicio = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var trabajoObservadorConfig: Job? = null
+    private var trabajoTemporizador: Job? = null
 
     private var vistaEscudo: VistaEscudoTactil? = null
     private var parametrosVentana: WindowManager.LayoutParams? = null
+    private var perfilTemporizadorActivo: PerfilTemporizador? = null
+    private var tiempoFinalizado = false
 
     private val repositorio
         get() = (application as AplicacionEscudo).repositorioEscudo
@@ -51,6 +60,7 @@ class ServicioBloqueoTactil : Service() {
         super.onCreate()
         gestorVentanas = getSystemService(WINDOW_SERVICE) as WindowManager
         gestorNotificaciones = getSystemService(NotificationManager::class.java)
+        controladorAudio = ControladorPausaAudio(this)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -60,8 +70,11 @@ class ServicioBloqueoTactil : Service() {
         }
 
         val configActual = repositorio.configuracion.value
+        tiempoFinalizado = false
+
         iniciarEnPrimerPlano(configActual)
         mostrarEscudo(configActual)
+        configurarTemporizador(configActual)
         observarCambiosDeConfiguracion()
 
         _estaActivo.value = true
@@ -79,7 +92,7 @@ class ServicioBloqueoTactil : Service() {
         }
         gestorNotificaciones.createNotificationChannel(canal)
 
-        val notificacion = construirNotificacion(config)
+        val notificacion = construirNotificacion(config, _estadoTemporizador.value)
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             startForeground(
@@ -92,12 +105,23 @@ class ServicioBloqueoTactil : Service() {
         }
     }
 
-    private fun construirNotificacion(config: ConfiguracionEscudo): Notification {
-        val titulo = if (config.modoSoloAudio) "Escudo activo (Solo audio)" else "Escudo táctil activo"
-        val texto = when (config.metodoDesbloqueo) {
-            MetodoDesbloqueo.MANTENER_CANDADO ->
+    private fun construirNotificacion(
+        config: ConfiguracionEscudo,
+        temporizador: EstadoTemporizador
+    ): Notification {
+        val titulo = when {
+            temporizador.finalizado -> "Tiempo finalizado · Escudo activo"
+            temporizador.textoFormateado() != null -> "Escudo activo · ${temporizador.textoFormateado()}"
+            config.modoSoloAudio -> "Escudo activo (Solo audio)"
+            else -> "Escudo táctil activo"
+        }
+
+        val texto = when {
+            temporizador.finalizado ->
+                "Reproducción pausada. Desbloquea normalmente para retomar el control."
+            config.metodoDesbloqueo == MetodoDesbloqueo.MANTENER_CANDADO ->
                 "Mantén el candado ${config.segundosDesbloqueo} s para desbloquear"
-            MetodoDesbloqueo.DOS_ESQUINAS ->
+            else ->
                 "Toca la esquina 1 y luego la opuesta (2) para desbloquear"
         }
 
@@ -105,6 +129,7 @@ class ServicioBloqueoTactil : Service() {
             .setContentTitle(titulo)
             .setContentText(texto)
             .setSmallIcon(R.drawable.ic_tile_escudo)
+            .setOnlyAlertOnce(true)
             .setOngoing(true)
             .build()
     }
@@ -116,12 +141,12 @@ class ServicioBloqueoTactil : Service() {
             WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-            calcularBanderas(config.mantenerPantallaEncendida),
+            calcularBanderas(config.mantenerPantallaEncendida, finalizado = false),
             PixelFormat.TRANSLUCENT
         ).apply {
             layoutInDisplayCutoutMode =
                 WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
-            screenBrightness = calcularBrillo(config.modoSoloAudio)
+            screenBrightness = calcularBrillo(config.modoSoloAudio, finalizado = false)
         }
 
         val vista = VistaEscudoTactil(
@@ -135,6 +160,79 @@ class ServicioBloqueoTactil : Service() {
         gestorVentanas.addView(vista, parametros)
     }
 
+    private fun configurarTemporizador(config: ConfiguracionEscudo) {
+        if (perfilTemporizadorActivo == config.perfilTemporizador && trabajoTemporizador?.isActive == true) {
+            return
+        }
+
+        trabajoTemporizador?.cancel()
+        trabajoTemporizador = null
+        perfilTemporizadorActivo = config.perfilTemporizador
+        tiempoFinalizado = false
+
+        val minutos = config.perfilTemporizador.minutos
+        if (minutos <= 0) {
+            _estadoTemporizador.value = EstadoTemporizador()
+            vistaEscudo?.actualizarAtenuacion(0f, finalizado = false)
+            actualizarParametrosVentana(config)
+            actualizarNotificacion(config)
+            return
+        }
+
+        val duracionTotalMs = minutos * 60_000L
+        val instanteFinMs = SystemClock.elapsedRealtime() + duracionTotalMs
+        var ultimoSegundoReportado = -1
+
+        trabajoTemporizador = alcanceServicio.launch {
+            while (isActive) {
+                val restanteMs = (instanteFinMs - SystemClock.elapsedRealtime()).coerceAtLeast(0L)
+                val segundos = ((restanteMs + 999L) / 1000L).toInt()
+                val configActual = repositorio.configuracion.value
+
+                if (segundos != ultimoSegundoReportado) {
+                    ultimoSegundoReportado = segundos
+                    _estadoTemporizador.value = EstadoTemporizador(
+                        segundosRestantes = segundos,
+                        finalizado = false
+                    )
+                    actualizarNotificacion(configActual)
+                }
+
+                // Atenuación progresiva durante los últimos 30 segundos
+                val opacidad = if (configActual.atenuacionProgresiva && restanteMs <= DURACION_ATENUACION_MS) {
+                    1f - (restanteMs.toFloat() / DURACION_ATENUACION_MS.toFloat())
+                } else {
+                    0f
+                }
+                vistaEscudo?.actualizarAtenuacion(opacidad, finalizado = false)
+
+                if (restanteMs <= 0L) {
+                    alFinalizarTemporizador(configActual)
+                    break
+                }
+
+                delay(INTERVALO_ACTUALIZACION_MS)
+            }
+        }
+    }
+
+    private fun alFinalizarTemporizador(config: ConfiguracionEscudo) {
+        tiempoFinalizado = true
+        _estadoTemporizador.value = EstadoTemporizador(
+            segundosRestantes = 0,
+            finalizado = true
+        )
+
+        vistaEscudo?.actualizarAtenuacion(1f, finalizado = true)
+        actualizarParametrosVentana(config)
+
+        if (config.pausarAudioAlTerminar) {
+            controladorAudio.pausarReproduccion(alcanceServicio)
+        }
+
+        actualizarNotificacion(config)
+    }
+
     private fun observarCambiosDeConfiguracion() {
         if (trabajoObservadorConfig != null) return
 
@@ -146,46 +244,72 @@ class ServicioBloqueoTactil : Service() {
     }
 
     private fun aplicarNuevaConfiguracion(config: ConfiguracionEscudo) {
+        vistaEscudo?.actualizarConfiguracion(config)
+
+        if (perfilTemporizadorActivo != config.perfilTemporizador) {
+            configurarTemporizador(config)
+        }
+
+        actualizarParametrosVentana(config)
+        actualizarNotificacion(config)
+    }
+
+    private fun actualizarParametrosVentana(config: ConfiguracionEscudo) {
         val vista = vistaEscudo ?: return
         val params = parametrosVentana ?: return
 
-        vista.actualizarConfiguracion(config)
-
-        val nuevasBanderas = calcularBanderas(config.mantenerPantallaEncendida)
-        val nuevoBrillo = calcularBrillo(config.modoSoloAudio)
+        val nuevasBanderas = calcularBanderas(config.mantenerPantallaEncendida, tiempoFinalizado)
+        val nuevoBrillo = calcularBrillo(config.modoSoloAudio, tiempoFinalizado)
 
         if (params.flags != nuevasBanderas || params.screenBrightness != nuevoBrillo) {
             params.flags = nuevasBanderas
             params.screenBrightness = nuevoBrillo
             runCatching { gestorVentanas.updateViewLayout(vista, params) }
         }
-
-        gestorNotificaciones.notify(ID_NOTIFICACION, construirNotificacion(config))
     }
 
-    private fun calcularBanderas(mantenerPantallaEncendida: Boolean): Int {
+    private fun actualizarNotificacion(config: ConfiguracionEscudo) {
+        gestorNotificaciones.notify(
+            ID_NOTIFICACION,
+            construirNotificacion(config, _estadoTemporizador.value)
+        )
+    }
+
+    private fun calcularBanderas(mantenerPantallaEncendida: Boolean, finalizado: Boolean): Int {
         val base = WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
                 WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
 
-        return if (mantenerPantallaEncendida) {
+        // Al terminar el tiempo, se retira FLAG_KEEP_SCREEN_ON para que la pantalla pueda suspenderse
+        return if (mantenerPantallaEncendida && !finalizado) {
             base or WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
         } else {
             base
         }
     }
 
-    private fun calcularBrillo(modoSoloAudio: Boolean): Float {
-        return if (modoSoloAudio) 0.01f else WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+    private fun calcularBrillo(modoSoloAudio: Boolean, finalizado: Boolean): Float {
+        return if (modoSoloAudio || finalizado) {
+            0.01f
+        } else {
+            WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+        }
     }
 
     override fun onDestroy() {
+        trabajoTemporizador?.cancel()
+        controladorAudio.liberar()
         alcanceServicio.cancel()
+
         vistaEscudo?.let { vista ->
             runCatching { gestorVentanas.removeView(vista) }
         }
         vistaEscudo = null
         parametrosVentana = null
+        perfilTemporizadorActivo = null
+        tiempoFinalizado = false
+
+        _estadoTemporizador.value = EstadoTemporizador()
         _estaActivo.value = false
         MosaicoBloqueoTile.actualizarEstado(this)
         super.onDestroy()
@@ -196,9 +320,14 @@ class ServicioBloqueoTactil : Service() {
     companion object {
         private const val ID_CANAL = "canal_escudo_tactil"
         private const val ID_NOTIFICACION = 1001
+        private const val DURACION_ATENUACION_MS = 30_000L
+        private const val INTERVALO_ACTUALIZACION_MS = 200L
 
         private val _estaActivo = MutableStateFlow(false)
         val estaActivo: StateFlow<Boolean> = _estaActivo.asStateFlow()
+
+        private val _estadoTemporizador = MutableStateFlow(EstadoTemporizador())
+        val estadoTemporizador: StateFlow<EstadoTemporizador> = _estadoTemporizador.asStateFlow()
 
         fun iniciar(context: Context) {
             val intent = Intent(context, ServicioBloqueoTactil::class.java)

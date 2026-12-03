@@ -16,6 +16,7 @@ import com.samidev.escudotactil.dominio.datos.RepositorioEscudo
 import com.samidev.escudotactil.dominio.modelo.EsquinaCandado
 import com.samidev.escudotactil.dominio.modelo.EstadoPermisos
 import com.samidev.escudotactil.dominio.modelo.MetodoDesbloqueo
+import com.samidev.escudotactil.dominio.modelo.PerfilTemporizador
 import com.samidev.escudotactil.servicio.ServicioAccesibilidadEscudo
 import com.samidev.escudotactil.servicio.ServicioBloqueoTactil
 import com.samidev.escudotactil.ui.estado.EstadoUiEscudo
@@ -35,14 +36,16 @@ class EscudoViewModel(
         ServicioBloqueoTactil.estaActivo,
         repositorio.configuracion,
         _permisos,
-        ServicioAccesibilidadEscudo.estaConectado
-    ) { activo, configuracion, permisos, accesibilidadConectada ->
+        ServicioAccesibilidadEscudo.estaConectado,
+        ServicioBloqueoTactil.estadoTemporizador
+    ) { activo, configuracion, permisos, accesibilidadConectada, temporizador ->
         EstadoUiEscudo(
             escudoActivo = activo,
             configuracion = configuracion,
             permisos = permisos.copy(
                 tieneAccesibilidad = permisos.tieneAccesibilidad || accesibilidadConectada
-            )
+            ),
+            temporizador = temporizador
         )
     }.stateIn(
         scope = viewModelScope,
@@ -102,6 +105,9 @@ class EscudoViewModel(
     fun cambiarBloquearVolumen(activo: Boolean) = repositorio.actualizarBloquearVolumen(activo)
     fun cambiarComboVolumen(activo: Boolean) = repositorio.actualizarComboVolumen(activo)
     fun cambiarVibracion(activa: Boolean) = repositorio.actualizarVibracion(activa)
+    fun cambiarTemporizador(perfil: PerfilTemporizador) = repositorio.actualizarTemporizador(perfil)
+    fun cambiarAtenuacionProgresiva(activa: Boolean) = repositorio.actualizarAtenuacionProgresiva(activa)
+    fun cambiarPausarAudio(activo: Boolean) = repositorio.actualizarPausarAudio(activo)
 
     companion object {
         fun crearFactory(repositorio: RepositorioEscudo): ViewModelProvider.Factory {

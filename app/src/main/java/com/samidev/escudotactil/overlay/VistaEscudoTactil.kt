@@ -42,6 +42,14 @@ class VistaEscudoTactil(
     private val areaArco = RectF()
     private val areaCuerpoCandado = RectF()
     private val areaArcoCandado = RectF()
+    private var opacidadAtenuacion = 0f
+    private var tiempoFinalizado = false
+
+    private val pinturaAvisoFinal = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.parseColor("#B0BEC5")
+        textSize = 15f * densidad
+        textAlign = Paint.Align.CENTER
+    }
 
     private val pinturaFondo = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.parseColor("#B30B0F17")
@@ -258,12 +266,21 @@ class VistaEscudoTactil(
     }
 
     override fun onDraw(canvas: Canvas) {
-        // En modo solo audio la pantalla queda en negro puro OLED incluso sin indicador
-        if (configuracion.modoSoloAudio) {
-            canvas.drawColor(Color.BLACK)
+        when {
+            configuracion.modoSoloAudio || tiempoFinalizado -> {
+                canvas.drawColor(Color.BLACK)
+            }
+            opacidadAtenuacion > 0f -> {
+                val alfa = (opacidadAtenuacion * 255f).toInt().coerceIn(0, 255)
+                canvas.drawColor(Color.argb(alfa, 0, 0, 0))
+            }
         }
 
         if (!indicadorVisible) return
+
+        if (tiempoFinalizado) {
+            canvas.drawText("Tiempo terminado", width / 2f, height / 2f, pinturaAvisoFinal)
+        }
 
         val (cx1, cy1) = coordenadasDe(configuracion.esquinaCandado)
 
@@ -337,5 +354,12 @@ class VistaEscudoTactil(
         removeCallbacks(ocultarIndicadorRunnable)
         removeCallbacks(cancelarSecuenciaRunnable)
         animador?.cancel()
+    }
+    fun actualizarAtenuacion(opacidad: Float, finalizado: Boolean) {
+        val nuevaOpacidad = opacidad.coerceIn(0f, 1f)
+        if (nuevaOpacidad == opacidadAtenuacion && finalizado == tiempoFinalizado) return
+        opacidadAtenuacion = nuevaOpacidad
+        tiempoFinalizado = finalizado
+        invalidate()
     }
 }
